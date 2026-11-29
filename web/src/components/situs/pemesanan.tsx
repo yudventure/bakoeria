@@ -70,10 +70,10 @@ export default function Pemesanan({ wa, aktif, bahasa, perahu = [], paket = [], 
   const hari = hariIniWit();
   /* Tanggal dipilih di kalender ketersediaan; mulai kosong. */
   const [tgl, setTgl] = useState({ masuk: "", keluar: "" });
-  const [sedia, setSedia] = useState<{ awal: string; akhir: string; sisa: Record<string, number>; jenis: Record<string, Record<string, number>> }>({ awal: hari, akhir: tambahHari(hari, 400), sisa: {}, jenis: {} });
+  const [sedia, setSedia] = useState<{ awal: string; akhir: string; buka: string; sisa: Record<string, number>; jenis: Record<string, Record<string, number>> }>({ awal: hari, akhir: tambahHari(hari, 400), buka: "", sisa: {}, jenis: {} });
   useEffect(() => {
     if (!aktif) return;
-    fetch("/api/publik/kalender").then((r) => (r.ok ? r.json() : null)).then((d) => d && setSedia({ awal: d.dari, akhir: d.sampai, sisa: d.sisa ?? {}, jenis: d.jenis ?? {} })).catch(() => undefined);
+    fetch("/api/publik/kalender").then((r) => (r.ok ? r.json() : null)).then((d) => d && setSedia({ awal: d.dari, akhir: d.sampai, buka: d.buka ?? "", sisa: d.sisa ?? {}, jenis: d.jenis ?? {} })).catch(() => undefined);
   }, [aktif]);
   /* Alur: "rencana" (cottage, tanggal, tamu, tambahan) lalu "konfirmasi" (rincian, tarif, data tamu), dengan tombol Kembali. */
   const [langkah, setLangkah] = useState<"rencana" | "konfirmasi">("rencana");
@@ -491,8 +491,8 @@ export default function Pemesanan({ wa, aktif, bahasa, perahu = [], paket = [], 
               </div>
               <p className="font-display text-xl text-malam sm:col-span-2">{t.dataTamu}</p>
               <label className="grid min-w-0 gap-1.5"><span className={kelasLabel}>{t.nama}</span><input className={kelasMasukan} required autoComplete="name" value={f.nama} onChange={(e) => setF({ ...f, nama: e.target.value })} /></label>
-              <label className="grid min-w-0 gap-1.5"><span className={kelasLabel}>{t.whatsapp}</span><input className={kelasMasukan} inputMode="tel" autoComplete="tel" value={f.telepon} onChange={(e) => setF({ ...f, telepon: e.target.value })} /></label>
-              <label className="grid min-w-0 gap-1.5"><span className={kelasLabel}>{t.email}</span><input className={kelasMasukan} type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+              <label className="grid min-w-0 gap-1.5"><span className={kelasLabel}>{t.whatsapp}</span><input className={kelasMasukan} required inputMode="tel" autoComplete="tel" placeholder={t.waContoh} pattern="[+0-9 ()-]{8,}" value={f.telepon} onChange={(e) => setF({ ...f, telepon: e.target.value })} /></label>
+              <label className="grid min-w-0 gap-1.5"><span className={kelasLabel}>{t.email}</span><input className={kelasMasukan} required type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
               <label className="grid min-w-0 gap-1.5"><span className={kelasLabel}>{t.asal}</span><input className={kelasMasukan} autoComplete="country-name" value={f.asal} onChange={(e) => setF({ ...f, asal: e.target.value })} /></label>
               {!selam.ikut && <label className="grid min-w-0 gap-1.5 sm:col-span-2"><span className={kelasLabel}>{t.minat}</span>
                 <select className={kelasMasukan} value={minatSah} onChange={(e) => setF({ ...f, minat: e.target.value })}>
@@ -519,6 +519,7 @@ export default function Pemesanan({ wa, aktif, bahasa, perahu = [], paket = [], 
     <div className="relative mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
       <div className="muncul">
         {kiri}
+        {!selesai && !hasilBayar && sedia.buka && <p data-buka className="mb-3 rounded-2xl bg-busa px-4 py-3 text-sm font-semibold text-malam">{t.bukaInfo(tgl_(sedia.buka))}</p>}
         {!selesai && !hasilBayar && <KalenderSedia bahasa={bahasa} sisa={pilih ? sedia.jenis[pilih] ?? {} : sedia.sisa} awal={sedia.awal} akhir={sedia.akhir} masuk={tgl.masuk} keluar={tgl.keluar} pilih={(masuk, keluar) => ubahTgl({ masuk, keluar })} />}
       </div>
       <div className="muncul">{isiHasilBayar ?? isiSelesai ?? isiForm}</div>

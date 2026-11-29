@@ -59,10 +59,13 @@ export async function POST(req: Request) {
   /* Asal kunjungan dari peramban (utm, gclid, fbclid, atau situs perujuk), untuk melihat iklan mana yang menghasilkan. */
   const asalKunjungan = s(o.asalKunjungan, 160).replace(/[\r\n]+/g, " ");
   if (!nama) return gagal(m("Isi nama Anda.", "Please enter your name."));
-  if (!telepon && !email) return gagal(m("Isi nomor WhatsApp atau email supaya kami bisa membalas.", "Please enter a WhatsApp number or email so we can reply."));
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return gagal(m("Alamat email tidak sah.", "That email address is not valid."));
+  /* WhatsApp dan email sama-sama wajib (pemilik, November 2026): tim membalas lewat WhatsApp, invoice dan konfirmasi lewat email. */
+  if (telepon.replace(/\D/g, "").length < 8) return gagal(m("Isi nomor WhatsApp Anda, lengkap dengan kode negara.", "Please enter your WhatsApp number with the country code."));
+  if (!email) return gagal(m("Isi alamat email Anda.", "Please enter your email address."));
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return gagal(m("Alamat email tidak sah.", "That email address is not valid."));
   if (!tanggalSah(masuk) || !tanggalSah(keluar) || keluar <= masuk) return gagal(m("Pilih tanggal tiba dan tanggal pulang.", "Choose your arrival and departure dates."));
   if (masuk < hariIniWit()) return gagal(m("Tanggal tiba sudah lewat.", "That arrival date has already passed."));
+  if (set.bukaMulai && masuk < set.bukaMulai) return gagal(m(`Kami mulai menerima tamu ${tglBahasa(set.bukaMulai, "id")}. Pilih tanggal tiba mulai hari itu.`, `We open for guests on ${tglBahasa(set.bukaMulai, "en")}. Please choose an arrival date from then.`));
   if (jumlahMalam(masuk, keluar) > 30) return gagal(m("Untuk menginap lebih dari 30 malam, hubungi kami langsung.", "For stays longer than 30 nights, please contact us directly."));
   if (typeof o.kamar !== "string") return gagal(m("Pilih cottage.", "Please choose a cottage."));
   const hargaKamar = await hargaOtomatis(o.kamar, masuk, keluar);

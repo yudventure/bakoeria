@@ -13,6 +13,8 @@ export interface Pengaturan {
   emailNotifikasi: string;
   /** Situs publik menerima pemesanan langsung. */
   terimaPesananWeb: boolean;
+  /** Tanggal resort mulai menerima tamu (YYYY-MM-DD). Check-in sebelum tanggal ini tidak bisa dipesan dari website. Kosong berarti sudah buka. */
+  bukaMulai: string;
   /**
    * Dua tingkat harga kamar (seperti DAMPIER): Standar tidak bisa refund tapi tanggal bisa
    * diganti sekali; Fleksibel lebih mahal `persen`% dan bisa batal dengan uang kembali 100%.
@@ -30,6 +32,7 @@ export const PENGATURAN_BAWAAN: Pengaturan = {
   komisi: KOMISI_BAWAAN,
   emailNotifikasi: "",
   terimaPesananWeb: true,
+  bukaMulai: "2027-01-01",
   tarifFleksibel: { aktif: true, persen: 20, batasHari: 7 },
   iklan: IKLAN_KOSONG,
 };
@@ -47,6 +50,7 @@ export function rapikanPengaturan(o: Partial<Pengaturan> | null | undefined): Pe
     komisi,
     emailNotifikasi: typeof k.emailNotifikasi === "string" ? k.emailNotifikasi.trim().slice(0, 120) : b.emailNotifikasi,
     terimaPesananWeb: typeof k.terimaPesananWeb === "boolean" ? k.terimaPesananWeb : b.terimaPesananWeb,
+    bukaMulai: typeof k.bukaMulai === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(k.bukaMulai.trim()) ? k.bukaMulai.trim() : "") : b.bukaMulai,
     iklan: rapikanIklan(k.iklan),
     tarifFleksibel: (() => {
       const t = (k.tarifFleksibel && typeof k.tarifFleksibel === "object" ? k.tarifFleksibel : {}) as Record<string, unknown>;

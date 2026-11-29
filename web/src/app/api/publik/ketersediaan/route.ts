@@ -1,3 +1,4 @@
+import { tglBahasa } from "@/lib/kamus";
 import { jumlahMalam, MENEMPATI, tanggalSah, tumpang, hariIniWit } from "@/lib/booking";
 import { databaseReady } from "@/lib/db";
 import { ambilKamar, bookingDalam } from "@/lib/server/buku";
@@ -17,6 +18,8 @@ export async function GET(req: Request) {
   const keluar = u.get("keluar");
   if (!tanggalSah(masuk) || !tanggalSah(keluar) || keluar <= masuk) return gagal(m("Pilih tanggal tiba dan tanggal pulang.", "Choose your arrival and departure dates."));
   if (masuk < hariIniWit()) return gagal(m("Tanggal tiba sudah lewat.", "That arrival date has already passed."));
+  const bukaMulai = (await bacaPengaturan()).bukaMulai;
+  if (bukaMulai && masuk < bukaMulai) return gagal(m(`Kami mulai menerima tamu ${tglBahasa(bukaMulai, "id")}. Pilih tanggal tiba mulai hari itu.`, `We open for guests on ${tglBahasa(bukaMulai, "en")}. Please choose an arrival date from then.`));
   if (jumlahMalam(masuk, keluar) > 30) return gagal(m("Untuk menginap lebih dari 30 malam, hubungi kami langsung.", "For stays longer than 30 nights, please contact us directly."));
   const [kamar, pesanan] = await Promise.all([ambilKamar(false), bookingDalam(masuk, keluar)]);
   const terisi = new Set(pesanan.filter((p) => MENEMPATI.includes(p.status) || p.status === "TENTATIVE").filter((p) => tumpang(p.checkIn, p.checkOut, masuk, keluar)).map((p) => p.roomId));

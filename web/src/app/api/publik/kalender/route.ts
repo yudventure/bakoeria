@@ -2,6 +2,7 @@ import { hariIniWit, malam as malamDalam, MENEMPATI, tambahHari } from "@/lib/bo
 import { databaseReady } from "@/lib/db";
 import { ambilKamar, bookingDalam } from "@/lib/server/buku";
 import { gagal, ok } from "@/lib/server/rute";
+import { bacaPengaturan } from "@/lib/server/simpanan";
 
 export const dynamic = "force-dynamic";
 /** Hari yang dicakup kalender ketersediaan di situs, dari hari ini. */
@@ -14,8 +15,11 @@ const HARI_KALENDER = 400;
  */
 export async function GET() {
   if (!databaseReady()) return gagal("Belum aktif.", 503);
-  const dari = hariIniWit();
-  const sampai = tambahHari(dari, HARI_KALENDER);
+  /* Sebelum resort buka, kalender mulai dari tanggal buka. */
+  const buka = (await bacaPengaturan()).bukaMulai;
+  const hariIni = hariIniWit();
+  const dari = buka > hariIni ? buka : hariIni;
+  const sampai = tambahHari(hariIni, HARI_KALENDER);
   const [kamar, pesanan] = await Promise.all([ambilKamar(false), bookingDalam(dari, sampai)]);
   const aktif = new Set(kamar.map((k) => k.id));
   const terisi: Record<string, Set<string>> = {};
@@ -34,5 +38,5 @@ export async function GET() {
     for (const id of s) { const j = jenisKamar.get(id)!; per[j] = (per[j] ?? 0) + 1; }
     for (const [j, n] of Object.entries(per)) (jenis[j] ??= {})[d] = Math.max(0, unitJenis[j] - n);
   }
-  return ok({ dari, sampai, unit: aktif.size, sisa, unitJenis, jenis });
+  return ok({ dari, sampai, buka: buka > hariIni ? buka : "", unit: aktif.size, sisa, unitJenis, jenis });
 }
