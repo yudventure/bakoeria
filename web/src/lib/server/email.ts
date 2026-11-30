@@ -1,5 +1,5 @@
 import "server-only";
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 
 /**
  * Kirim email pemberitahuan. Dua jalur, dipilih dari variabel lingkungan:
@@ -15,7 +15,7 @@ import nodemailer from "nodemailer";
 export const pengirim = () => process.env.EMAIL_DARI?.trim() || process.env.SMTP_USER?.trim() || "";
 export const emailSiap = () => Boolean((process.env.SMTP_HOST?.trim() && process.env.SMTP_USER?.trim() && process.env.SMTP_PASS) || process.env.RESEND_API_KEY?.trim()) && Boolean(pengirim());
 
-let transport: nodemailer.Transporter | null = null;
+let transport: Transporter | null = null;
 function smtp() {
   if (!transport) {
     const port = Number(process.env.SMTP_PORT) || 465;
