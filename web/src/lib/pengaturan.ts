@@ -1,6 +1,7 @@
 import type { Channel } from "@/lib/booking";
 import { KOMISI_BAWAAN } from "@/lib/booking";
 import { IKLAN_KOSONG, rapikanIklan, type Iklan } from "@/lib/iklan";
+import { rapikanTombolBio, TOMBOL_BIO_BAWAAN, type TombolBio } from "@/lib/link-bio";
 
 export interface Pengaturan {
   namaResort: string;
@@ -23,6 +24,8 @@ export interface Pengaturan {
   tarifFleksibel: { aktif: boolean; persen: number; batasHari: number };
   /** Google Search Console, Meta Pixel, dan Google Ads (lihat lib/iklan.ts). */
   iklan: Iklan;
+  /** Tombol di halaman link bio bakoeria.com/links (lib/link-bio.ts). */
+  linkBio: TombolBio[];
 }
 
 export const PENGATURAN_BAWAAN: Pengaturan = {
@@ -35,6 +38,7 @@ export const PENGATURAN_BAWAAN: Pengaturan = {
   bukaMulai: "2027-01-01",
   tarifFleksibel: { aktif: true, persen: 20, batasHari: 7 },
   iklan: IKLAN_KOSONG,
+  linkBio: TOMBOL_BIO_BAWAAN,
 };
 
 export function rapikanPengaturan(o: Partial<Pengaturan> | null | undefined): Pengaturan {
@@ -52,6 +56,7 @@ export function rapikanPengaturan(o: Partial<Pengaturan> | null | undefined): Pe
     terimaPesananWeb: typeof k.terimaPesananWeb === "boolean" ? k.terimaPesananWeb : b.terimaPesananWeb,
     bukaMulai: typeof k.bukaMulai === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(k.bukaMulai.trim()) ? k.bukaMulai.trim() : "") : b.bukaMulai,
     iklan: rapikanIklan(k.iklan),
+    linkBio: rapikanTombolBio(k.linkBio),
     tarifFleksibel: (() => {
       const t = (k.tarifFleksibel && typeof k.tarifFleksibel === "object" ? k.tarifFleksibel : {}) as Record<string, unknown>;
       return { aktif: typeof t.aktif === "boolean" ? t.aktif : b.tarifFleksibel.aktif, persen: n(t.persen, b.tarifFleksibel.persen, 1, 100), batasHari: Math.round(n(t.batasHari, b.tarifFleksibel.batasHari, 1, 60)) };

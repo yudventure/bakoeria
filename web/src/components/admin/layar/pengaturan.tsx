@@ -9,6 +9,8 @@ import { Bidang, Galat, Kartu, masukan, Memuat, Pil, Tombol, useToast } from "..
 import DataDemo from "../data-demo";
 import DiagnosaDb from "../diagnosa-db";
 import PengaturanMidtrans from "../midtrans";
+import PengaturanLinkBio from "../link-bio";
+import { urlBioSah } from "@/lib/link-bio";
 
 interface Status {
   database: boolean;
@@ -35,6 +37,10 @@ export default function Pengaturan() {
   if (!p || !st) return <Memuat />;
 
   async function simpan() {
+    if (p!.linkBio.some((t) => t.url.trim() && !urlBioSah(t.url.trim()))) {
+      toast("Ada tautan link bio yang belum benar. Periksa bagian Link bio media sosial.", "galat");
+      return;
+    }
     try {
       const r = await api<{ pengaturan: TPengaturan }>("/api/pengaturan", { method: "PUT", body: { pengaturan: p } });
       setP(r.pengaturan);
@@ -64,6 +70,7 @@ export default function Pengaturan() {
           <Bidang label="Mulai menerima tamu" ket="Check-in sebelum tanggal ini tidak bisa dipesan dari website, dan kalender ketersediaan mulai dari tanggal ini. Kosongkan bila resort sudah buka."><input className={masukan} disabled={!boleh} type="date" value={p.bukaMulai} onChange={(e) => setP({ ...p, bukaMulai: e.target.value })} /></Bidang>
         </div>
       </Kartu>
+      <PengaturanLinkBio nilai={p.linkBio} ubah={(v) => setP({ ...p, linkBio: v })} boleh={boleh} asal={asal} />
       <Kartu judul="Tarif Standar dan Fleksibel" ket="Dua tingkat harga kamar di formulir pesan. Standar memakai tarif biasa: tidak bisa refund, tanggal bisa diganti sekali. Fleksibel lebih mahal: bisa batal dengan uang kembali 100%, biaya kirim kembali uang ditanggung tamu. Keduanya sampai batas hari sebelum check-in. Simpan dengan tombol Simpan di atas.">
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="flex items-center gap-2 self-end pb-3 text-sm font-bold"><input type="checkbox" className="size-4" disabled={!boleh} checked={p.tarifFleksibel.aktif} onChange={(e) => setP({ ...p, tarifFleksibel: { ...p.tarifFleksibel, aktif: e.target.checked } })} /> Tawarkan tarif Fleksibel</label>
