@@ -21,6 +21,10 @@ const config = {
   serverExternalPackages: ["geoip-country"],
   outputFileTracingIncludes: { "/api/kunjungan": ["./node_modules/geoip-country/**"] },
   images: { unoptimized: true },
+  /* Halaman link bio untuk media sosial (berkas statis di public/links). */
+  async rewrites() {
+    return [{ source: "/links", destination: "/links/index.html" }];
+  },
 };
 
 export default config;
