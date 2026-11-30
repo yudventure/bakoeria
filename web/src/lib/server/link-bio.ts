@@ -8,9 +8,9 @@ import { TEMPLAT_LINK_BIO } from "./link-bio-templat";
 
 const PANAH = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
 const IKON = {
-  situs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
-  booking: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h7.2c3.3 0 5.3 1.7 5.3 4.3 0 1.6-.8 2.8-2.1 3.4 1.8.5 3 1.9 3 3.9 0 3-2.3 5-6 5H5zm4 3.3v4h2.6c1.4 0 2.1-.7 2.1-2s-.7-2-2.1-2zm0 7v4.2h3c1.6 0 2.4-.8 2.4-2.1s-.8-2.1-2.4-2.1z"/><circle cx="20" cy="18" r="2"/></svg>',
-  dampier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18l-2 3H5zM6 17V9h8l3 8M10 9V5h3"/><path d="M2 21c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1"/></svg>',
+  situs: '<img src="/links/logo-bakoeria.png" alt="" width="40" height="40">',
+  booking: '<img src="/links/logo-booking.png" alt="" width="40" height="40">',
+  dampier: '<img src="/links/logo-dampier.png" alt="" width="40" height="40">',
   whatsapp: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.2.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.6-.3z"/></svg>',
   tautan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
@@ -18,6 +18,8 @@ const IKON = {
   facebook: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8V6.5c0-.7.5-1 1-1h2V2h-3c-2.8 0-4 2-4 4.3V8H8v3.5h2V22h4V11.5h2.7l.5-3.5z"/></svg>',
   peta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
 };
+/** Tombol yang ikonnya logo asli (Bakoeria, Booking.com, DAMPIER), bukan gambar garis. */
+const LOGO = new Set(["situs", "booking", "dampier"]);
 const KELAS = { situs: "", booking: " bk", dampier: " dp", whatsapp: " wa", tautan: "" } as const;
 
 /**
@@ -31,7 +33,7 @@ export async function halamanLinkBio(): Promise<string> {
     .map((x, i) => {
       const jenis = ikonTombolBio(x.url);
       const luar = !x.url.startsWith("/");
-      return `      <a class="btn${i === 0 ? " main" : KELAS[jenis]} r" href="${esc(x.url)}"${luar ? ' target="_blank" rel="noopener"' : ""}><i class="ic">${IKON[jenis]}</i><span>${esc(x.judul)}${x.ket ? `<small>${esc(x.ket)}</small>` : ""}</span>${PANAH}</a>`;
+      return `      <a class="btn${i === 0 ? " main" : KELAS[jenis]} r" href="${esc(x.url)}"${luar ? ' target="_blank" rel="noopener"' : ""}><i class="ic${LOGO.has(jenis) ? " logo" : ""}">${IKON[jenis]}</i><span>${esc(x.judul)}${x.ket ? `<small>${esc(x.ket)}</small>` : ""}</span>${PANAH}</a>`;
     })
     .join("\n");
 
