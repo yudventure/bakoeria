@@ -8,7 +8,7 @@ import type { Konten } from "@/lib/konten";
  * Menginap di bawah fasilitas (tata "menginap": judul di kolom kiri seperti "Di setiap
  * cottage"), atau di seksi Cara menuju ke sini bila seksi Menginap dimatikan.
  */
-export default function PerahuJemput({ judul, isi, perahu, foto, teks, tata = "lokasi" }: { judul: string; isi: string; perahu: Konten["perahu"]; /** Foto tiap perahu (karosel), berurutan sesuai perahu. */ foto: Gambar[][]; teks: { sebelum: string; sesudah: string; foto: string; dari: string; pp: string; sekali: string }; tata?: "menginap" | "lokasi" }) {
+export default function PerahuJemput({ judul, isi, perahu, foto, teks, tata = "lokasi" }: { judul: string; isi: string; perahu: Konten["perahu"]; /** Foto tiap perahu (karosel), berurutan sesuai perahu. */ foto: Gambar[][]; teks: { sebelum: string; sesudah: string; buka?: string; tutup?: string; foto: string; dari: string; pp: string; sekali: string }; tata?: "menginap" | "lokasi" }) {
   if (!perahu.length) return null;
   const kartu = (
     <ul className={`grid gap-4 ${perahu.length > 1 ? "sm:grid-cols-2" : ""} ${perahu.length > 2 ? "lg:grid-cols-3" : ""}`}>

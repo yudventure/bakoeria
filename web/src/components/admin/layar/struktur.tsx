@@ -64,9 +64,11 @@ export default function Struktur() {
     requestAnimationFrame(() => document.getElementById(`jab-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
+  const lihat = (id: string) => { const el = document.getElementById(`jab-${id}`) as HTMLDetailsElement | null; if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+
   const Pohon = ({ id, dalam }: { id: string; dalam: number }) => {
     const j = data.find((x) => x.id === id)!;
-    const sub = anak(id);
+    const sub = anak(id).filter((x) => x.jenis === "tetap");
     const saya = sayaId.has(j.id);
     return (
       <li className="min-w-0">
@@ -76,7 +78,7 @@ export default function Struktur() {
           <span className={cx("block text-sm", saya ? "text-white/80" : "text-panel-redup")}>{j.jenis === "mitra" ? LABEL_JENIS.mitra : `${j.orang} orang`}{j.bagian ? ` · ${j.bagian}` : ""}</span>
         </a>
         {sub.length > 0 && dalam < 6 && (
-          <ul className={cx("mt-3 grid gap-3 border-l-2 border-panel-garis pl-4", sub.length > 2 ? "sm:grid-cols-2 xl:grid-cols-3 sm:items-start sm:border-l-0 sm:pl-0" : "")}>
+          <ul className="mt-3 grid gap-3 border-l-2 border-panel-garis pl-4">
             {sub.map((s) => <Pohon key={s.id} id={s.id} dalam={dalam + 1} />)}
           </ul>
         )}
@@ -123,8 +125,20 @@ export default function Struktur() {
       </Kartu>
 
       {tab === "sop" ? <DaftarSop sop={sop} setSop={setSop} jabatan={data} sayaId={sayaId} bolehUbah={bolehUbah} /> : <>
-      <Kartu judul="Bagan organisasi" ket="Garis menunjukkan atasan langsung. Kotak putus-putus adalah mitra luar.">
-        <ul className="grid gap-3">{puncak.map((j) => <Pohon key={j.id} id={j.id} dalam={0} />)}</ul>
+      <Kartu judul="Bagan organisasi" ket="Garis dari atas ke bawah menunjukkan siapa membawahi siapa.">
+        <div className="hidden md:block"><BaganKlasik data={data} sayaId={sayaId} /></div>
+        <ul className="grid gap-3 md:hidden">{puncak.filter((j) => j.jenis === "tetap").map((j) => <Pohon key={j.id} id={j.id} dalam={0} />)}</ul>
+        {data.some((j) => j.jenis !== "tetap") && (
+          <div className="mt-6 rounded-2xl border border-dashed border-panel-garis bg-panel-latar p-4">
+            <p className="text-sm font-bold">Mitra luar dan paruh waktu</p>
+            <p className="text-sm text-panel-redup">Bukan karyawan tetap. Dikoordinasikan oleh {nama[data.find((j) => j.jenis !== "tetap")?.atasan ?? ""] ?? "Manajer Resort"}.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {data.filter((j) => j.jenis !== "tetap").map((j) => (
+                <a key={j.id} href={`#jab-${j.id}`} onClick={(e) => { e.preventDefault(); lihat(j.id); }} className="rounded-xl bg-white px-3.5 py-2 text-sm ring-1 ring-panel-garis hover:ring-panel-utama/50"><b>{j.nama}</b> <span className="text-panel-redup">· {LABEL_JENIS[j.jenis]}</span></a>
+              ))}
+            </div>
+          </div>
+        )}
       </Kartu>
 
       <div className="grid gap-4">
@@ -236,5 +250,50 @@ function FormJabatan({ j, semua, sibuk, simpan, batal, hapus }: { j: Jabatan; se
         <Tombol varian="hantu" className="text-panel-merah" onClick={hapus} disabled={sibuk}>Hapus jabatan</Tombol>
       </div>
     </Kartu>
+  );
+}
+
+/** Garis bagan klasik: garis turun dari atasan, garis mendatar ke semua bawahan, lalu garis turun ke tiap kotak. */
+const GAYA_BAGAN = `
+.bagan ul{display:flex;justify-content:center;position:relative;padding-top:28px;margin:0}
+.bagan>ul{padding-top:0}
+.bagan li{list-style:none;position:relative;padding:28px 8px 0;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center}
+.bagan li::before,.bagan li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:28px;border-top:2px solid #c9d2db}
+.bagan li::after{right:auto;left:50%;border-left:2px solid #c9d2db}
+.bagan li:only-child{padding-top:0}
+.bagan li:only-child::before,.bagan li:only-child::after{display:none}
+.bagan li:first-child::before,.bagan li:last-child::after{border:0 none}
+.bagan li:last-child::before{border-right:2px solid #c9d2db;border-radius:0 10px 0 0}
+.bagan li:first-child::after{border-radius:10px 0 0 0}
+.bagan ul ul::before{content:"";position:absolute;top:0;left:50%;height:28px;border-left:2px solid #c9d2db}
+.bagan>ul>li>ul>li>ul{flex-wrap:nowrap}
+`;
+
+function BaganKlasik({ data, sayaId }: { data: Jabatan[]; sayaId: Set<string> }) {
+  const tetap = data.filter((j) => j.jenis === "tetap");
+  const anak = (id: string) => tetap.filter((j) => j.atasan === id);
+  const lihat = (id: string) => { const el = document.getElementById(`jab-${id}`) as HTMLDetailsElement | null; if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+  const Simpul = ({ j, dalam }: { j: Jabatan; dalam: number }) => {
+    const sub = dalam < 6 ? anak(j.id) : [];
+    const saya = sayaId.has(j.id);
+    const atas = dalam < 2;
+    return (
+      <li>
+        <button type="button" onClick={() => lihat(j.id)}
+          className={cx("relative z-[1] w-full max-w-[220px] rounded-2xl px-3 py-3 text-center ring-1 transition hover:ring-2 hover:ring-panel-utama/60",
+            saya ? "bg-panel-utama text-white ring-panel-utama" : atas ? "bg-panel-utama/10 ring-panel-utama/30" : "bg-white ring-panel-garis")}>
+          <span className="block text-[14px] font-bold leading-snug">{j.nama}</span>
+          <span className={cx("mt-0.5 block text-xs", saya ? "text-white/80" : "text-panel-redup")}>{j.orang} orang{saya ? " · Posisi Anda" : ""}</span>
+        </button>
+        {sub.length > 0 && <ul>{sub.map((x) => <Simpul key={x.id} j={x} dalam={dalam + 1} />)}</ul>}
+      </li>
+    );
+  };
+  const akar = tetap.filter((j) => !j.atasan || !tetap.some((x) => x.id === j.atasan));
+  return (
+    <div className="overflow-x-auto px-1 pb-2 pt-1">
+      <style>{GAYA_BAGAN}</style>
+      <div className="bagan min-w-[880px]"><ul>{akar.map((j) => <Simpul key={j.id} j={j} dalam={0} />)}</ul></div>
+    </div>
   );
 }
