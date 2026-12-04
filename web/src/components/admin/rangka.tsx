@@ -21,7 +21,7 @@ export const LABEL_LAYAR: Record<Layar, string> = {
   statistik: "Statistik pengunjung",
   pengguna: "Pengguna & peran",
   pengaturan: "Pengaturan",
-  struktur: "Struktur & tugas",
+  struktur: "Struktur & SOP",
 };
 
 const GRUP: { judul: string; layar: Layar[] }[] = [

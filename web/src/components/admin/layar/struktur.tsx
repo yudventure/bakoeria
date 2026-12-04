@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { LABEL_PERAN, PERAN, type Peran } from "@/lib/peran";
 import { jabatanAkun, LABEL_JENIS, MAKS_JABATAN, type Jabatan, type JenisJabatan } from "@/lib/struktur";
+import type { Sop } from "@/lib/sop";
 import { api } from "../api";
+import DaftarSop from "./sop";
 import { useData } from "../data";
 import { Bidang, cx, Galat, Kartu, masukan, Memuat, Pil, Tombol, useToast } from "../ui";
 
@@ -23,9 +25,12 @@ export default function Struktur() {
   const [galat, setGalat] = useState("");
   const [ubah, setUbah] = useState<string | null>(null);
   const [sibuk, setSibuk] = useState(false);
+  const [sop, setSop] = useState<Sop[]>([]);
+  const [tab, setTab] = useState<"struktur" | "sop">("struktur");
 
   useEffect(() => {
     api<{ struktur: Jabatan[]; bolehUbah: boolean }>("/api/struktur").then((r) => { setData(r.struktur); setBolehUbah(r.bolehUbah); }).catch((e) => setGalat(e.message));
+    api<{ sop: Sop[] }>("/api/sop").then((r) => setSop(r.sop)).catch(() => {});
   }, []);
 
   const nama = useMemo(() => Object.fromEntries((data ?? []).map((j) => [j.id, j.nama])), [data]);
@@ -83,10 +88,16 @@ export default function Struktur() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Struktur & tugas</h1>
-          <p className="mt-1 text-sm text-panel-redup">Posisi, atasan langsung, dan job description setiap pegawai Bakoeria. {tetap} karyawan tetap.</p>
+          <h1 className="text-2xl font-bold">Struktur & SOP</h1>
+          <p className="mt-1 text-sm text-panel-redup">Posisi, atasan langsung, job description, dan SOP setiap pegawai Bakoeria. {tetap} karyawan tetap, {sop.length} SOP.</p>
         </div>
-        {bolehUbah && data.length < MAKS_JABATAN && <Tombol onClick={tambah} disabled={sibuk}>+ Tambah jabatan</Tombol>}
+        {tab === "struktur" && bolehUbah && data.length < MAKS_JABATAN && <Tombol onClick={tambah} disabled={sibuk}>+ Tambah jabatan</Tombol>}
+      </div>
+
+      <div role="tablist" aria-label="Isi halaman" className="flex w-fit gap-1 rounded-full bg-white p-1 ring-1 ring-panel-garis">
+        {([["struktur", "Struktur & job description"], ["sop", "SOP"]] as const).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx("rounded-full px-4 py-2 text-sm font-bold transition", tab === k ? "bg-panel-utama text-white" : "text-panel-tinta hover:bg-panel-lembut")}>{l}</button>
+        ))}
       </div>
 
       <Kartu judul="Posisi Anda" ket={milikku.length ? "Jabatan Anda di Bakoeria. Klik untuk membaca job description." : "Akun Anda belum terhubung ke jabatan mana pun. Minta Manajer Resort mencantumkan email akun Anda di job description jabatan Anda."}>
@@ -98,8 +109,20 @@ export default function Struktur() {
             ))}
           </div>
         )}
+        {milikku.length > 0 && sop.some((s) => s.pelaksana.some((p) => sayaId.has(p))) && (
+          <div className="mt-4">
+            <p className="text-sm font-bold">SOP yang Anda jalankan</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {sop.filter((s) => s.pelaksana.some((p) => sayaId.has(p))).map((s) => (
+                <button key={s.id} type="button" onClick={() => { setTab("sop"); requestAnimationFrame(() => { const el = document.getElementById(`sop-${s.id}`) as HTMLDetailsElement | null; if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); } }); }}
+                  className="rounded-full bg-panel-lembut px-3.5 py-1.5 text-sm font-bold text-panel-tinta hover:bg-panel-garis">{s.judul}</button>
+              ))}
+            </div>
+          </div>
+        )}
       </Kartu>
 
+      {tab === "sop" ? <DaftarSop sop={sop} setSop={setSop} jabatan={data} sayaId={sayaId} bolehUbah={bolehUbah} /> : <>
       <Kartu judul="Bagan organisasi" ket="Garis menunjukkan atasan langsung. Kotak putus-putus adalah mitra luar.">
         <ul className="grid gap-3">{puncak.map((j) => <Pohon key={j.id} id={j.id} dalam={0} />)}</ul>
       </Kartu>
@@ -113,6 +136,7 @@ export default function Struktur() {
               hapus={() => { if (window.confirm(`Hapus jabatan ${j.nama}? Bawahannya akan pindah ke puncak bagan.`)) simpan(data.filter((x) => x.id !== j.id), "Jabatan dihapus"); }} />
           : <KartuJabatan key={j.id} j={j} atasan={nama[j.atasan] ?? ""} bawahan={anak(j.id).map((x) => x.nama)} saya={sayaId.has(j.id)} ubah={bolehUbah ? () => setUbah(j.id) : undefined} />)}
       </div>
+      </>}
     </div>
   );
 }

@@ -26,7 +26,7 @@ const KET_LAYAR: Partial<Record<Layar, string>> = {
   statistik: "Pengunjung website dan negaranya",
   pengguna: "Akun dan hak akses staf",
   pengaturan: "Data resort dan server",
-  struktur: "Posisi dan job description pegawai",
+  struktur: "Posisi, job description, dan SOP",
 };
 
 const AKTIF = (s: string) => !["CANCELLED", "NO_SHOW", "BLOCKED"].includes(s);
