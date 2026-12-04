@@ -10,6 +10,7 @@ import { Ikon, Rangka } from "./rangka";
 import type { AkunSaya } from "./tipe";
 import { Bidang, masukan, Modal, PenyediaToast, Tombol, useToast } from "./ui";
 import Gudang from "./layar/gudang";
+import Struktur from "./layar/struktur";
 import DaftarPesanan from "./layar/pesanan";
 import Kalender from "./layar/kalender";
 import LayarKamar from "./layar/kamar";
@@ -104,6 +105,7 @@ function Isi() {
     statistik: <LayarStatistik />,
     pengguna: <Pengguna />,
     pengaturan: <Pengaturan />,
+    struktur: <Struktur />,
   };
 
   return (

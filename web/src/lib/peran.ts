@@ -21,7 +21,8 @@ export type Layar =
   | "website"
   | "statistik"
   | "pengguna"
-  | "pengaturan";
+  | "pengaturan"
+  | "struktur";
 
 export const PERAN: Peran[] = ["developer", "pemilik", "manajer", "keuangan", "resepsionis", "dive", "pr", "staf"];
 
@@ -47,17 +48,17 @@ export const KET_PERAN: Record<Peran, string> = {
   staf: "Melihat kalender dan kamar, serta mencatat barang keluar masuk gudang. Tanpa angka rupiah.",
 };
 
-const SEMUA: Layar[] = ["ringkasan", "kalender", "pesanan", "tamu", "kamar", "laporan", "keuangan", "sdm", "gudang", "sinkron", "website", "statistik", "pengguna", "pengaturan"];
+const SEMUA: Layar[] = ["ringkasan", "kalender", "pesanan", "tamu", "kamar", "laporan", "keuangan", "sdm", "gudang", "sinkron", "website", "statistik", "pengguna", "pengaturan", "struktur"];
 
 const AKSES: Record<Peran, Layar[]> = {
   developer: SEMUA,
   pemilik: SEMUA,
-  manajer: ["ringkasan", "kalender", "pesanan", "tamu", "kamar", "laporan", "keuangan", "sdm", "gudang", "sinkron", "website", "statistik"],
-  keuangan: ["ringkasan", "kalender", "pesanan", "laporan", "keuangan", "sdm", "gudang"],
-  resepsionis: ["ringkasan", "kalender", "pesanan", "tamu", "kamar"],
-  dive: ["ringkasan", "kalender", "pesanan", "tamu"],
-  pr: ["ringkasan", "website", "statistik"],
-  staf: ["ringkasan", "kalender", "kamar", "gudang"],
+  manajer: ["ringkasan", "kalender", "pesanan", "tamu", "kamar", "laporan", "keuangan", "sdm", "gudang", "sinkron", "website", "statistik", "struktur"],
+  keuangan: ["ringkasan", "kalender", "pesanan", "laporan", "keuangan", "sdm", "gudang", "struktur"],
+  resepsionis: ["ringkasan", "kalender", "pesanan", "tamu", "kamar", "struktur"],
+  dive: ["ringkasan", "kalender", "pesanan", "tamu", "struktur"],
+  pr: ["ringkasan", "website", "statistik", "struktur"],
+  staf: ["ringkasan", "kalender", "kamar", "gudang", "struktur"],
 };
 
 export const rapikanPeran = (v: unknown): Peran => (PERAN.includes(v as Peran) ? (v as Peran) : "staf");
@@ -67,6 +68,8 @@ export const bolehLayar = (p: Peran, l: Layar) => layarUntuk(p).includes(l);
 export const lihatRupiah = (p: Peran) => ["developer", "pemilik", "manajer", "keuangan", "resepsionis"].includes(p);
 /** Mencatat dan mengubah pesanan. */
 export const bolehCatat = (p: Peran) => ["developer", "pemilik", "manajer", "resepsionis"].includes(p);
+/** Mengubah struktur organisasi dan job description. */
+export const bolehUbahStruktur = (p: Peran) => ["developer", "pemilik", "manajer"].includes(p);
 /** Mengatur akun dan pengaturan sistem. */
 export const pengelolaSistem = (p: Peran) => p === "developer" || p === "pemilik";
 
