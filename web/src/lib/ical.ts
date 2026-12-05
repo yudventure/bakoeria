@@ -52,6 +52,18 @@ export function bacaIcal(teks: string): EventIcal[] {
   return hasil;
 }
 
+/**
+ * Apakah event dari kalender Airbnb hanya blokir, bukan pesanan tamu.
+ * Airbnb menulis pesanan sebagai "Reserved" dan tanggal yang ditutup host
+ * (blokir manual, waktu persiapan, batas pemesanan) sebagai
+ * "Airbnb (Not available)". Booking.com menulis semuanya "CLOSED - Not
+ * available", jadi fungsi ini hanya dipakai untuk sambungan Airbnb.
+ */
+export function blokirAirbnb(ringkasan: string): boolean {
+  const r = ringkasan.toLowerCase();
+  return r.includes("not available") && !r.includes("reserved");
+}
+
 const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
 const tglIcal = (s: string) => s.replace(/-/g, "");
 
