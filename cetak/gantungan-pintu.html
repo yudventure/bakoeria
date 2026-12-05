@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bakoeria door hanger</title>
+<link rel="stylesheet" href="gaya.css">
+<style>
+@page{size:90mm 240mm;margin:0}
+.halaman{width:90mm;height:240mm;display:flex;flex-direction:column;align-items:center;text-align:center;padding:82mm 9mm 12mm}
+.gelap{background:linear-gradient(170deg,#0A2440,#133250 60%,#0F4F7B);color:#fff}
+.terang{background:var(--kerang);color:var(--navy)}
+/* Garis potong: lubang gagang pintu dan celah masuknya. Tidak ikut dicetak bila memakai pisau potong dari percetakan. */
+.lubang{position:absolute;top:14mm;left:50%;width:34mm;height:34mm;margin-left:-17mm;border-radius:50%;border:.35mm dashed currentColor;opacity:.45}
+.celah{position:absolute;top:0;left:50%;width:0;height:14.5mm;border-left:.35mm dashed currentColor;opacity:.45}
+.ikon{width:24mm;height:24mm;margin-bottom:9mm}
+h1{font-family:Spectral;font-weight:500;font-size:33pt;line-height:1.02;letter-spacing:-.01em}
+.id{font-family:Spectral;font-style:italic;font-size:15pt;margin-top:4mm;opacity:.82}
+.garis{width:14mm;height:.5mm;margin:9mm auto;border-radius:1mm}
+.gelap .garis{background:#188B9A}.terang .garis{background:var(--pasir)}
+.ket{font-size:10pt;line-height:1.55;max-width:62mm}
+.kaki{margin-top:auto;width:46mm}
+.motif{width:120mm;bottom:-16mm;left:-15mm}
+.gelap .motif{opacity:.07}.terang .motif{opacity:.18}
+</style></head>
+<body>
+<section class="halaman gelap">
+  <span class="celah"></span><span class="lubang"></span>
+  <img class="motif" src="../web/public/brand/bakoeria-ukiran-putih.svg" alt="">
+  <svg class="ikon" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M44 40.5A20 20 0 0 1 23.5 20a20.5 20.5 0 0 1 2.2-9.3A22 22 0 1 0 53.3 38.3 20.4 20.4 0 0 1 44 40.5z"/><path d="M45 9l1.6 3.6L50 14l-3.4 1.4L45 19l-1.6-3.6L40 14l3.4-1.4z" fill="#188B9A" stroke="#188B9A" stroke-width="1"/><circle cx="54" cy="25" r="1.6" fill="#fff" stroke="none"/></svg>
+  <h1>Please do<br>not disturb</h1>
+  <span class="garis"></span>
+  <p class="ket">Resting between dives. We will come back later.</p>
+  <img class="kaki" src="../brand/logo/bakoeria-logo-horizontal-putih.svg" alt="Bakoeria Dive Resort">
+</section>
+<section class="halaman terang">
+  <span class="celah"></span><span class="lubang"></span>
+  <img class="motif" src="../web/public/brand/bakoeria-ukiran-pasir.svg" alt="">
+  <svg class="ikon" viewBox="0 0 64 64" fill="none" stroke="#133250" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M40 6 27 33"/><path d="M21 30l14 7-3.5 9.5c-1.3 3.4-5.8 9.7-9.5 11.5-5.3-2.2-11.2-6.5-13-9 3.2-.6 8.3-3.8 9.6-6.6z"/><path d="M16.5 46.5l5-3M21.5 52l4-4.5"/><path d="M50 30l1.8 4.2L56 36l-4.2 1.8L50 42l-1.8-4.2L44 36l4.2-1.8z" fill="#188B9A" stroke="#188B9A" stroke-width="1"/><path d="M53 12l1 2.4 2.4 1-2.4 1L53 19l-1-2.6-2.4-1 2.4-1z" fill="#947C5F" stroke="#947C5F" stroke-width="1"/></svg>
+  <h1>Please clean<br>my room</h1>
+  <span class="garis"></span>
+  <p class="ket">Our team will tidy your cottage while you are out. Thank you.</p>
+  <img class="kaki" src="../brand/logo/bakoeria-logo-horizontal-warna.svg" alt="Bakoeria Dive Resort">
+</section>
+</body></html>

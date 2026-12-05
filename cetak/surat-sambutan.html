@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bakoeria welcome letter</title>
+<link rel="stylesheet" href="gaya.css">
+<style>
+@page{size:A4;margin:0}
+.halaman{width:210mm;height:297mm;background:#fff;padding:16mm 20mm 14mm;display:flex;flex-direction:column}
+.motif{width:160mm;left:-30mm;bottom:-34mm;opacity:.14}
+.atas{display:flex;justify-content:space-between;align-items:flex-start}
+.logo{height:26mm}
+.isian{display:grid;grid-template-columns:auto 52mm;gap:2.4mm 3mm;align-items:end;font-size:8pt;margin-top:2mm}
+.isian .label{font-size:6.8pt;color:var(--pasir-tua);text-align:right}
+.isian i{display:block;border-bottom:.3mm solid var(--pasir-muda);height:5mm}
+.sapa{font-family:Spectral;font-size:22pt;font-weight:500;margin-top:14mm;display:flex;align-items:baseline;gap:3mm}
+.sapa i{flex:1;border-bottom:.3mm solid var(--pasir-muda);height:9mm;max-width:110mm}
+.badan{font-size:10.4pt;line-height:1.7;margin-top:6mm;color:#24405a;max-width:168mm}
+.badan p+p{margin-top:3.5mm}
+.kotak{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin-top:8mm}
+.k{background:var(--kerang);border-radius:3.5mm;padding:4.5mm}
+.k .label{font-size:6.8pt;color:var(--pasir-tua)}
+.k b{display:block;font-family:Spectral;font-weight:500;font-size:12.5pt;margin-top:1.5mm;color:var(--navy)}
+.k p{font-size:8.6pt;line-height:1.5;margin-top:1mm;color:#24405a}
+.k i{display:block;border-bottom:.3mm solid var(--pasir-muda);height:6mm}
+.catatan{margin-top:9mm}
+.catatan .label{font-size:6.8pt;color:var(--pasir-tua)}
+.catatan i{display:block;border-bottom:.3mm solid var(--pasir-muda);height:10mm}
+.ttd{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;position:relative}
+.ttd .serif{font-style:italic;font-size:12pt;color:var(--pasir-tua)}
+.garis-ttd{width:62mm;border-bottom:.3mm solid var(--navy);height:16mm}
+.nama{font-size:8.6pt;margin-top:1.5mm}
+.nama .label{font-size:6.8pt;color:var(--pasir-tua);display:block;margin-top:.6mm}
+.kaki{display:flex;justify-content:space-between;margin-top:9mm;font-size:7.6pt;color:var(--pasir-tua);position:relative}
+</style></head>
+<body>
+<section class="halaman">
+  <img class="motif" src="../web/public/brand/bakoeria-ukiran-pasir.svg" alt="">
+  <div class="atas">
+    <img class="logo" src="../brand/logo/bakoeria-logo-stacked-warna.svg" alt="Bakoeria Dive Resort">
+    <div class="isian">
+      <span class="label">Cottage</span><i></i>
+      <span class="label">Arrival</span><i></i>
+      <span class="label">Departure</span><i></i>
+    </div>
+  </div>
+
+  <p class="sapa">Dear <i></i></p>
+
+  <div class="badan">
+    <p>Welcome to Bakoeria. We are so glad you made the long journey to the eastern tip of Gam Island, and we hope these days between clear water and untouched forest give you the rest you came for.</p>
+    <p>Bakoeria carries the name of a grandmother who once tended her garden on this very land. We built the resort to keep that quiet alive, so please slow down, listen to the birds in the morning, and let the sea set the pace of your stay.</p>
+    <p>Your meals, kayaks, paddle boards and snorkel gear are all included. If you would like to dive, visit Piaynemo, look for birds of paradise or simply be left alone with a book, just tell any of us and we will arrange it around the tides and the weather.</p>
+  </div>
+
+  <div class="kotak">
+    <div class="k">
+      <span class="label">Meals</span>
+      <b>Dining terrace</b>
+      <p>Breakfast 06.30<br>Lunch 13.00<br>Dinner 19.00</p>
+    </div>
+    <div class="k">
+      <span class="label">Starlink Wi-Fi</span>
+      <p style="margin-top:2mm">Network</p><i></i>
+      <p style="margin-top:2mm">Password</p><i></i>
+    </div>
+    <div class="k">
+      <span class="label">Good to know</span>
+      <p style="margin-top:1.5mm">Wi-Fi on 24 hours<br>Electricity 18.00 to 06.00<br>Quiet hours 22.00 to 06.00<br>House rules are in your cottage</p>
+    </div>
+  </div>
+
+  <div class="catatan">
+    <span class="label">A note from your host</span>
+    <i></i><i></i><i></i><i></i>
+  </div>
+
+  <div class="ttd">
+    <p class="serif">With warm wishes from all of us,</p>
+    <div>
+      <div class="garis-ttd"></div>
+      <p class="nama"><span class="label">Your host</span></p>
+    </div>
+  </div>
+
+  <div class="kaki">
+    <span>WhatsApp +62 851-8616-6922</span>
+    <span>halo@bakoeria.com</span>
+    <span>bakoeria.com</span>
+  </div>
+</section>
+</body></html>

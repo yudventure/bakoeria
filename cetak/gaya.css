@@ -1,0 +1,17 @@
+@font-face{font-family:Spectral;font-weight:400;src:url(../assets/fonts/spectral-latin-400-normal.woff2)}
+@font-face{font-family:Spectral;font-weight:500;src:url(../assets/fonts/spectral-latin-500-normal.woff2)}
+@font-face{font-family:Spectral;font-weight:600;src:url(../assets/fonts/spectral-latin-600-normal.woff2)}
+@font-face{font-family:Spectral;font-style:italic;font-weight:400;src:url(../assets/fonts/spectral-latin-400-italic.woff2)}
+@font-face{font-family:Albert;font-weight:400;src:url(../assets/fonts/albert-sans-latin-400-normal.woff2)}
+@font-face{font-family:Albert;font-weight:500;src:url(../assets/fonts/albert-sans-latin-500-normal.woff2)}
+@font-face{font-family:Albert;font-weight:600;src:url(../assets/fonts/albert-sans-latin-600-normal.woff2)}
+@font-face{font-family:Albert;font-weight:700;src:url(../assets/fonts/albert-sans-latin-700-normal.woff2)}
+:root{--navy:#133250;--dalam:#0A2440;--ombak:#0F6490;--toska:#188B9A;--busa:#D7EEF0;--pasir:#947C5F;--pasir-tua:#6B5840;--pasir-muda:#E9DFCD;--kerang:#F7F3EC}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Albert,sans-serif;color:var(--navy)}
+.halaman{position:relative;overflow:hidden;page-break-after:always;break-after:page}
+.halaman:last-child{page-break-after:auto;break-after:auto}
+.serif{font-family:Spectral,serif}
+.label{font-family:Albert;font-weight:600;text-transform:uppercase;letter-spacing:.24em}
+.motif{position:absolute;pointer-events:none}
