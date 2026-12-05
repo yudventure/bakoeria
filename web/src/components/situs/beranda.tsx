@@ -247,9 +247,7 @@ export default async function Beranda({ bahasa }: { bahasa: Bahasa }) {
               <div className="mt-10">
                 {/* Sembilan foto selalu tampil: lima di mosaik dan sebaris empat di bawahnya. Selebihnya baru tampil setelah "Show more". */}
                 <Galeri
-                  mosaik={5}
-                  tetap={4}
-                  teks={{ buka: t.galeri.buka, tutup: t.galeri.tutup, sebelum: t.galeri.sebelum, sesudah: t.galeri.sesudah, lebih: t.galeri.lebih, kurang: t.galeri.kurang }}
+                  teks={{ buka: t.galeri.buka, tutup: t.galeri.tutup, sebelum: t.galeri.sebelum, sesudah: t.galeri.sesudah, semuaFoto: t.galeri.semuaFoto, lihatSemua: t.galeri.lihatSemua, satuanFoto: t.galeri.satuanFoto }}
                   foto={galeri.aktivitas.map(gambarItem).map((x, i) => {
                     const besar = i === 0;
                     const altBawaan = [t.galeri.alt[1], t.galeri.alt[4], t.galeri.alt[2], t.galeri.alt[0], t.galeri.alt[3]][i];

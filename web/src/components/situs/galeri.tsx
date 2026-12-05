@@ -1,74 +1,91 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import PenampilFoto from "./penampil-foto";
-import { useId, useRef, useState } from "react";
 
-export interface FotoGaleri { src: string; srcSet?: string; style?: React.CSSProperties; alt: string; kelas: string; bentuk: string; posisi?: string }
+export interface FotoGaleri { src: string; srcSet?: string; style?: React.CSSProperties; alt: string; kelas?: string; bentuk?: string; posisi?: string }
+
+type TeksGaleri = { buka: string; tutup: string; sebelum: string; sesudah: string; semuaFoto?: string; lihatSemua?: string; satuanFoto?: string; lebih?: string; kurang?: string };
 
 /**
- * Galeri mosaik: tiap foto punya ukuran sendiri, dengan sudut membulat kecil.
- * Foto bisa diklik untuk diperbesar; panah kiri/kanan berpindah foto, Esc menutup.
+ * Galeri bergaya halaman properti Booking.com.
+ * - Di atas: satu foto besar, dua foto bertumpuk di sampingnya, dan (bila ada) kartu
+ *   samping dari `children`, misalnya kartu harga.
+ * - Di bawahnya: deretan foto kecil; yang terakhir menulis "+N foto" bila masih ada sisa.
+ * - "Lihat semua foto" membuka halaman semua foto bersusun (masonry) dengan rasio asli.
+ * Setiap foto membuka penampil layar penuh (penampil-foto.tsx).
  */
-export default function Galeri({ foto, teks, children, mosaik = foto.length, tetap = 0 }: { foto: FotoGaleri[]; teks: { buka: string; tutup: string; sebelum: string; sesudah: string; lebih?: string; kurang?: string }; children?: React.ReactNode; /** Jumlah foto di mosaik; sisanya tampil setelah "Show more". */ mosaik?: number; /** Foto sesudah mosaik yang selalu tampil (sebaris di bawah mosaik). */ tetap?: number }) {
+export default function Galeri({ foto, teks, children }: { foto: FotoGaleri[]; teks: TeksGaleri; children?: React.ReactNode; /** Tidak dipakai lagi, untuk pemanggil lama. */ mosaik?: number; tetap?: number }) {
   const [buka, setBuka] = useState<number | null>(null);
   const [semua, setSemua] = useState(false);
-  const atas = foto.slice(0, mosaik);
-  const bawah = foto.slice(mosaik, mosaik + tetap);
-  const sisa = foto.slice(mosaik + tetap);
-  const ubinBawah = (x: FotoGaleri, i: number) => (
-    <button key={x.src + i} type="button" onClick={() => setBuka(i)} aria-label={`${teks.buka}, ${x.alt}`} className="group relative aspect-[4/3] overflow-hidden rounded-[1.4rem] outline-none ring-emas-tua ring-offset-2 ring-offset-[#F6F4EF] focus-visible:ring-2">
-      <img src={x.src} srcSet={x.srcSet} sizes={x.srcSet ? "(min-width: 1024px) 25vw, 50vw" : undefined} style={x.style} alt={x.alt} loading="lazy" className="size-full object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.07]" />
+  const kotak = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = kotak.current;
+    if (!d) return;
+    if (semua && !d.open) d.showModal();
+    if (!semua && d.open) d.close();
+  }, [semua]);
+  if (!foto.length) return null;
+
+  const t = { semuaFoto: teks.semuaFoto ?? "All photos", lihatSemua: teks.lihatSemua ?? "Show all photos", satuan: teks.satuanFoto ?? "photos" };
+  const kecil = foto.slice(3, 8);
+  const sisa = foto.length - 8;
+  const ubin = (x: FotoGaleri, i: number, kelas: string, sizes: string, lebih?: number) => (
+    <button key={x.src + i} type="button" onClick={() => (lebih ? setSemua(true) : setBuka(i))} aria-label={lebih ? `${t.lihatSemua}, ${foto.length} ${t.satuan}` : `${teks.buka}, ${x.alt}`}
+      className={`group relative min-h-0 overflow-hidden rounded-xl bg-busa outline-none ring-emas-tua ring-offset-2 ring-offset-[#F6F4EF] focus-visible:ring-2 ${kelas}`}>
+      <img src={x.src} srcSet={x.srcSet} sizes={x.srcSet ? sizes : undefined} style={x.style} alt={x.alt} loading="lazy" className={`size-full object-cover transition duration-700 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.04] group-hover:brightness-95 ${x.posisi ?? ""}`} />
+      {lebih ? <span className="absolute inset-0 grid place-items-center bg-malam/55 text-lg font-bold text-white">+{lebih} {t.satuan}</span> : null}
     </button>
   );
-  const awalSisa = useRef<HTMLDivElement>(null);
-  const idSisa = useId();
 
   return (
     <>
-      <div className="grid grid-cols-6 gap-3 sm:gap-4 lg:grid-cols-12 lg:grid-rows-[repeat(6,5.4rem)]">
-        {atas.map((x, i) => (
-          <button
-            key={x.src + i}
-            type="button"
-            onClick={() => setBuka(i)}
-            aria-label={`${teks.buka}, ${x.alt}`}
-            style={{ "--tunda": i } as React.CSSProperties}
-            className={`muncul-foto group relative overflow-hidden outline-none ring-emas-tua ring-offset-2 ring-offset-[#F6F4EF] focus-visible:ring-2 ${x.bentuk} ${x.kelas}`}
-          >
-            <img src={x.src} srcSet={x.srcSet} sizes={x.srcSet ? "(min-width: 1024px) 45vw, 50vw" : undefined} style={x.style} alt={x.alt} loading="lazy" className={`size-full object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.07] ${x.posisi ?? ""}`} />
-            <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 grid size-9 place-items-center rounded-full bg-white/85 text-malam opacity-0 shadow transition group-hover:opacity-100 group-focus-visible:opacity-100">
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6" /></svg>
-            </span>
-          </button>
-        ))}
-        {children}
+      <div className={`grid gap-2 ${children ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,1.15fr)]" : ""}`}>
+        <div className="grid min-w-0 gap-2">
+          {/* Foto besar dan dua foto di sampingnya */}
+          <div className="relative grid gap-2 sm:h-[clamp(300px,38vw,460px)] sm:grid-cols-3 sm:grid-rows-2">
+            {ubin(foto[0], 0, "aspect-[4/3] sm:col-span-2 sm:row-span-2 sm:aspect-auto", "(min-width: 1024px) 50vw, 100vw")}
+            {foto[1] && ubin(foto[1], 1, "hidden sm:block", "(min-width: 1024px) 25vw, 33vw")}
+            {foto[2] && ubin(foto[2], 2, "hidden sm:block", "(min-width: 1024px) 25vw, 33vw")}
+            {foto.length > 1 && (
+              <button type="button" onClick={() => setSemua(true)} className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2 text-[13px] font-bold text-malam shadow-lg transition hover:bg-white">
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+                {t.lihatSemua} ({foto.length})
+              </button>
+            )}
+          </div>
+          {/* Deretan foto kecil. Ponsel: foto 2 sampai 5. Layar lebar: foto 4 sampai 8. Yang terakhir menulis sisa fotonya. */}
+          {foto.length > 1 && (
+            <div className="grid grid-cols-4 gap-2 sm:hidden">
+              {foto.slice(1, 5).map((x, j) => ubin(x, j + 1, "aspect-[4/3]", "25vw", j === 3 && foto.length > 5 ? foto.length - 5 : undefined))}
+            </div>
+          )}
+          {kecil.length > 0 && (
+            <div className="hidden gap-2 sm:grid" style={{ gridTemplateColumns: `repeat(${Math.max(kecil.length, 4)}, minmax(0, 1fr))` }}>
+              {kecil.map((x, j) => ubin(x, j + 3, "aspect-[4/3]", "(min-width: 1024px) 15vw, 20vw", j === kecil.length - 1 && sisa > 0 ? sisa : undefined))}
+            </div>
+          )}
+        </div>
+        {children && <div className="grid min-w-0">{children}</div>}
       </div>
 
-      {bawah.length > 0 && <div className="muncul mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-4">{bawah.map((x, j) => ubinBawah(x, mosaik + j))}</div>}
-
-      {/* Foto selebihnya: kisi rapi yang terbuka dengan tombol teks "Show more". */}
-      {sisa.length > 0 && (
-        <>
-          <div ref={awalSisa} id={`${idSisa}`} hidden={!semua} className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-4">
-            {sisa.map((x, j) => ubinBawah(x, mosaik + tetap + j))}
-          </div>
-          <div className="mt-5 flex justify-center">
-            <button
-              type="button"
-              data-lebih
-              aria-expanded={semua}
-              aria-controls={idSisa}
-              onClick={() => {
-                setSemua(!semua);
-                if (semua) awalSisa.current?.previousElementSibling?.scrollIntoView({ block: "end", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-              }}
-              className="rounded-md px-1 text-[14px] font-bold tracking-wide text-emas-tua underline-offset-4 outline-none transition hover:underline focus-visible:underline focus-visible:ring-2 focus-visible:ring-emas-tua/40"
-            >
-              {semua ? teks.kurang ?? "Show less" : teks.lebih ?? "Show more"}
+      {/* Semua foto, bersusun dengan rasio asli seperti Booking.com */}
+      <dialog ref={kotak} onClose={() => setSemua(false)} className="m-0 h-full max-h-none w-full max-w-none bg-[#F6F4EF] p-0 backdrop:bg-malam/60">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-white/95 px-[max(16px,4vw)] py-3 shadow-[0_6px_20px_rgba(10,36,64,.08)] backdrop-blur">
+          <p className="font-display text-[22px]">{t.semuaFoto} <span className="text-base text-malam/50">({foto.length})</span></p>
+          <button type="button" onClick={() => setSemua(false)} className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-bold text-malam hover:bg-busa">
+            {teks.tutup}
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+        <div className="columns-2 gap-3 px-[max(16px,4vw)] py-6 md:columns-3 lg:columns-4 [&>*]:mb-3">
+          {foto.map((x, i) => (
+            <button key={x.src + i} type="button" onClick={() => setBuka(i)} aria-label={`${teks.buka}, ${x.alt}`} className="group block w-full break-inside-avoid overflow-hidden rounded-xl bg-busa">
+              <img src={x.src} srcSet={x.srcSet} sizes={x.srcSet ? "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" : undefined} alt={x.alt} loading="lazy" className="h-auto w-full transition duration-500 group-hover:scale-[1.03]" />
             </button>
-          </div>
-        </>
-      )}
+          ))}
+        </div>
+      </dialog>
 
       <PenampilFoto foto={foto} ke={buka} setKe={setBuka} teks={{ tutup: teks.tutup, sebelum: teks.sebelum, sesudah: teks.sesudah }} />
     </>

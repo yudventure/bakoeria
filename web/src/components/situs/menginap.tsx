@@ -67,17 +67,17 @@ export default function Menginap({ jenis, isi, bahasa, tanda, video, galeri, pos
         {video && <div className="mt-10"><VideoLatar video={{ jenis: "youtube", id: video }} poster={poster} sizes="(min-width: 1152px) 1152px, 100vw" judul={g.video} utuh /></div>}
 
         <div className={video ? "mt-4" : "mt-10"}>
-          <Galeri foto={foto} mosaik={TATA.length} tetap={4} teks={{ buka: g.buka, tutup: g.tutup, sebelum: g.sebelum, sesudah: g.sesudah, lebih: g.lebih, kurang: g.kurang }}>
-            {/* Ubin harga, ikut dalam mosaik */}
-            <div className="muncul relative col-span-6 flex flex-col justify-between overflow-hidden rounded-[1.4rem] bg-malam p-6 text-white lg:col-span-5 lg:col-start-8 lg:row-span-3 lg:row-start-4" style={{ "--tunda": 2 } as React.CSSProperties}>
+          <Galeri foto={foto} teks={{ buka: g.buka, tutup: g.tutup, sebelum: g.sebelum, sesudah: g.sesudah, semuaFoto: g.semuaFoto, lihatSemua: g.lihatSemua, satuanFoto: g.satuanFoto }}>
+            {/* Kartu harga di samping galeri, seperti kartu samping di halaman Booking.com */}
+            <div className="muncul relative flex h-full flex-col justify-between overflow-hidden rounded-xl bg-malam p-6 text-white" style={{ "--tunda": 2 } as React.CSSProperties}>
               <img aria-hidden="true" alt="" src="/brand/bakoeria-ukiran-putih.svg" className="pointer-events-none absolute -bottom-10 -right-24 w-[420px] max-w-none opacity-[0.09]" />
               <div className="relative">
                 {normal != null && <span className="rounded-full bg-emas-muda px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-malam">{t.promo}</span>}
                 <p className="mt-4 text-[13px] text-white/70">{g.hargaJudul}</p>
                 {normal != null && <s className="mt-2 block text-[15px] text-white/50">{rupiah(normal)}</s>}
-                <p className="mt-1 whitespace-nowrap leading-none">
-                  <b className="font-display text-[clamp(32px,4vw,46px)] font-medium">{rupiah(termurah)}</b>
-                  <span className="text-[13px] text-white/70"> {t.perMalam}</span>
+                <p className="mt-1 leading-none">
+                  <b className="block whitespace-nowrap font-display text-[clamp(30px,3.2vw,40px)] font-medium">{rupiah(termurah)}</b>
+                  <span className="mt-1 block text-[13px] text-white/70">{t.perMalam}</span>
                 </p>
                 <p className="mt-2 text-[13.5px] text-white/75">{g.hargaKet}</p>
               </div>
