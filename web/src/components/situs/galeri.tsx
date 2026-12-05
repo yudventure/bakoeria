@@ -3,7 +3,34 @@
 import { useEffect, useRef, useState } from "react";
 import PenampilFoto from "./penampil-foto";
 
-export interface FotoGaleri { src: string; srcSet?: string; style?: React.CSSProperties; alt: string; kelas?: string; bentuk?: string; posisi?: string }
+export interface FotoGaleri { src: string; srcSet?: string; style?: React.CSSProperties; alt: string; kelas?: string; bentuk?: string; posisi?: string; w?: number; h?: number }
+
+/** Rasio tinggi banding lebar; foto tanpa ukuran dianggap 3:4 mendatar. */
+const rasio = (x: FotoGaleri) => (x.w && x.h ? x.h / x.w : 0.75);
+
+/**
+ * Susunan Semua foto: lanskap dan potret diselang-seling (dua lanskap, satu potret),
+ * lalu tiap foto masuk ke kolom yang paling pendek. Hasilnya acak tapi rapi, tidak
+ * kolom kiri lanskap semua dan kanan potret semua.
+ */
+function susunKolom(foto: FotoGaleri[], kolom: number): { x: FotoGaleri; i: number }[][] {
+  const isi = foto.map((x, i) => ({ x, i }));
+  const lanskap = isi.filter((v) => rasio(v.x) < 0.95), lain = isi.filter((v) => rasio(v.x) >= 0.95);
+  const urut: typeof isi = [];
+  while (lanskap.length || lain.length) {
+    if (lanskap.length) urut.push(lanskap.shift()!);
+    if (lain.length) urut.push(lain.shift()!);
+    if (lanskap.length) urut.push(lanskap.shift()!);
+  }
+  const hasil: typeof isi[] = Array.from({ length: kolom }, () => []);
+  const tinggi = Array(kolom).fill(0);
+  for (const v of urut) {
+    const k = tinggi.indexOf(Math.min(...tinggi));
+    hasil[k].push(v);
+    tinggi[k] += rasio(v.x) + 0.04;
+  }
+  return hasil;
+}
 
 type TeksGaleri = { buka: string; tutup: string; sebelum: string; sesudah: string; semuaFoto?: string; lihatSemua?: string; satuanFoto?: string; lebih?: string; kurang?: string };
 
@@ -18,6 +45,13 @@ type TeksGaleri = { buka: string; tutup: string; sebelum: string; sesudah: strin
 export default function Galeri({ foto, teks, children }: { foto: FotoGaleri[]; teks: TeksGaleri; children?: React.ReactNode; /** Tidak dipakai lagi, untuk pemanggil lama. */ mosaik?: number; tetap?: number }) {
   const [buka, setBuka] = useState<number | null>(null);
   const [semua, setSemua] = useState(false);
+  const [kolom, setKolom] = useState(4);
+  useEffect(() => {
+    const ukur = () => setKolom(window.innerWidth >= 1024 ? 4 : window.innerWidth >= 768 ? 3 : 2);
+    ukur();
+    window.addEventListener("resize", ukur);
+    return () => window.removeEventListener("resize", ukur);
+  }, []);
   const kotak = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = kotak.current;
@@ -78,11 +112,15 @@ export default function Galeri({ foto, teks, children }: { foto: FotoGaleri[]; t
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
-        <div className="columns-2 gap-3 px-[max(16px,4vw)] py-6 md:columns-3 lg:columns-4 [&>*]:mb-3">
-          {foto.map((x, i) => (
-            <button key={x.src + i} type="button" onClick={() => setBuka(i)} aria-label={`${teks.buka}, ${x.alt}`} className="group block w-full break-inside-avoid overflow-hidden rounded-xl bg-busa">
-              <img src={x.src} srcSet={x.srcSet} sizes={x.srcSet ? "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" : undefined} alt={x.alt} loading="lazy" className="h-auto w-full transition duration-500 group-hover:scale-[1.03]" />
-            </button>
+        <div className="grid items-start gap-3 px-[max(16px,4vw)] py-6" style={{ gridTemplateColumns: `repeat(${kolom}, minmax(0, 1fr))` }}>
+          {semua && susunKolom(foto, kolom).map((isi, k) => (
+            <div key={k} className="grid gap-3">
+              {isi.map(({ x, i }) => (
+                <button key={x.src + i} type="button" onClick={() => setBuka(i)} aria-label={`${teks.buka}, ${x.alt}`} className="group block w-full overflow-hidden rounded-xl bg-busa" style={{ aspectRatio: x.w && x.h ? `${x.w} / ${x.h}` : undefined }}>
+                  <img src={x.src} srcSet={x.srcSet} sizes={x.srcSet ? "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" : undefined} alt={x.alt} loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       </dialog>
