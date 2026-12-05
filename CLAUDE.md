@@ -11,3 +11,6 @@ Bangun ulang dengan `python3 tools/build_pdf.py && node tools/render_pdf.js && p
 Logo klien tidak digambar ulang dengan tangan. Vektorisasi dari file sumber (`tools/trace_mark.py`), cocokkan font secara terukur (`tools/font_match.py`), dan tunjukkan perbandingan dengan aslinya (`tools/banding_logo.py`, hasilnya `research/logo-accuracy.png`).
 
 Logo resmi saat ini adalah v2 (`assets/source/bakoeria-logo-v2.png`: ombak, penyelam, rumah panggung, ukiran). Logo emas v1 sudah tidak dipakai; arsipnya di `research/v1-emas/`.
+
+## Foto karosel dan penampil foto
+Setiap foto di galeri atau karosel bisa diklik dan terbuka layar penuh lewat `src/components/situs/penampil-foto.tsx` (ukuran terbesar yang tersimpan). Tombol sebelumnya dan berikutnya diam di bawah layar, bersebelahan dengan penghitung foto, tidak menempel di bingkai foto, dan tombol tutup diam di pojok kanan atas. Galeri atau karosel baru wajib memakai komponen ini, jangan membuat penampil sendiri. Permintaan pemilik, Desember 2026.

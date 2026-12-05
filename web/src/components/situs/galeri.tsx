@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import PenampilFoto from "./penampil-foto";
+import { useId, useRef, useState } from "react";
 
 export interface FotoGaleri { src: string; srcSet?: string; style?: React.CSSProperties; alt: string; kelas: string; bentuk: string; posisi?: string }
 
@@ -21,15 +22,6 @@ export default function Galeri({ foto, teks, children, mosaik = foto.length, tet
   );
   const awalSisa = useRef<HTMLDivElement>(null);
   const idSisa = useId();
-  const kotak = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = kotak.current;
-    if (!d) return;
-    if (buka != null && !d.open) d.showModal();
-    if (buka == null && d.open) d.close();
-  }, [buka]);
-  const geser = (n: number) => setBuka((i) => (i == null ? i : (i + n + foto.length) % foto.length));
-  const f = buka != null ? foto[buka] : null;
 
   return (
     <>
@@ -78,29 +70,7 @@ export default function Galeri({ foto, teks, children, mosaik = foto.length, tet
         </>
       )}
 
-      <dialog
-        ref={kotak}
-        onClose={() => setBuka(null)}
-        onClick={(e) => e.target === e.currentTarget && setBuka(null)}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowLeft") geser(-1);
-          if (e.key === "ArrowRight") geser(1);
-        }}
-        className="m-auto max-h-[92svh] max-w-[min(94vw,72rem)] overflow-visible bg-transparent p-0 backdrop:bg-[rgba(10,36,64,.86)] backdrop:backdrop-blur-sm"
-      >
-        {f && (
-          <figure className="relative">
-            <img src={f.src} srcSet={f.srcSet} sizes={f.srcSet ? "94vw" : undefined} alt={f.alt} className="max-h-[80svh] w-auto max-w-full rounded-[1.4rem] object-contain shadow-2xl" />
-            <figcaption className="mt-3 flex items-center justify-between gap-4 text-sm text-white/85">
-              <span>{f.alt}</span>
-              <span className="angka shrink-0">{buka! + 1} / {foto.length}</span>
-            </figcaption>
-            <button type="button" onClick={() => setBuka(null)} aria-label={teks.tutup} className="absolute -top-3 -right-3 grid size-10 place-items-center rounded-full bg-white text-xl text-malam shadow-lg">×</button>
-            <button type="button" onClick={() => geser(-1)} aria-label={teks.sebelum} className="absolute left-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-xl text-malam shadow-lg">‹</button>
-            <button type="button" onClick={() => geser(1)} aria-label={teks.sesudah} className="absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-xl text-malam shadow-lg">›</button>
-          </figure>
-        )}
-      </dialog>
+      <PenampilFoto foto={foto} ke={buka} setKe={setBuka} teks={{ tutup: teks.tutup, sebelum: teks.sebelum, sesudah: teks.sesudah }} />
     </>
   );
 }
