@@ -5,7 +5,7 @@ import net from "node:net";
 
 import { idBaru, jalankan, kueri } from "@/lib/db";
 import { MENEMPATI, type Channel, type Status } from "@/lib/booking";
-import { bacaIcal, tulisIcal } from "@/lib/ical";
+import { bacaIcal, blokirAirbnb, tulisIcal } from "@/lib/ical";
 import { buatBooking, ubahBooking } from "./buku";
 
 /**
@@ -88,17 +88,24 @@ export async function tarik(feedId: string) {
     );
     const peta = new Map(lama.map((b) => [b.external_uid, b]));
     const terlihat = new Set<string>();
+    const channel = tebakChannel(label);
     for (const e of events) {
       const uid = awalan + e.uid;
       terlihat.add(uid);
       const ada = peta.get(uid);
+      // Blokir Airbnb disimpan sebagai kamar ditutup (BLOCKED): kamar tetap
+      // tertutup di website dan OTA lain, tetapi tidak dihitung sebagai
+      // pesanan, keterisian, pendapatan, atau tamu tiba.
+      const blokir = channel === "AIRBNB" && blokirAirbnb(e.ringkasan);
+      const statusBaru: Status = blokir ? "BLOCKED" : !ada || ["CONFLICT", "CANCELLED", "BLOCKED"].includes(ada.status) ? "CONFIRMED" : (ada.status as Status);
       if (ada) {
-        if (String(ada.check_in).slice(0, 10) === e.mulai && String(ada.check_out).slice(0, 10) === e.selesai && ada.status !== "CANCELLED") continue;
-        await ubahBooking(ada.id, { checkIn: e.mulai, checkOut: e.selesai, status: ada.status === "CONFLICT" || ada.status === "CANCELLED" ? "CONFIRMED" : (ada.status as Status) }, "Sinkron iCal", { bentrokJadiKonflik: true });
+        const statusSama = ada.status === statusBaru || ada.status === "CONFLICT";
+        if (String(ada.check_in).slice(0, 10) === e.mulai && String(ada.check_out).slice(0, 10) === e.selesai && statusSama) continue;
+        await ubahBooking(ada.id, { checkIn: e.mulai, checkOut: e.selesai, status: statusBaru, notes: blokir ? `Ditutup di ${label || "Airbnb"}` : undefined }, "Sinkron iCal", { bentrokJadiKonflik: true });
         hitung.updatedCount++;
       } else {
         await buatBooking(
-          { roomId, checkIn: e.mulai, checkOut: e.selesai, channel: tebakChannel(label), status: "CONFIRMED", source: "ICAL", externalUid: uid, notes: `Dari iCal ${label}: ${e.ringkasan}`.trim() },
+          { roomId, checkIn: e.mulai, checkOut: e.selesai, channel, status: statusBaru, source: "ICAL", externalUid: uid, notes: blokir ? `Ditutup di ${label || "Airbnb"}` : `Dari iCal ${label}: ${e.ringkasan}`.trim() },
           "Sinkron iCal",
           { bentrokJadiKonflik: true },
         );
