@@ -76,6 +76,8 @@ export interface Konten {
   cottageJudul: string;
   cottageIsi: string;
   cottageFitur: string[];
+  /** Daftar "sudah termasuk" di kartu harga biru samping galeri menginap. */
+  hargaTermasuk: string[];
   jadwal: Jadwal[];
   galeriJudul: string;
   tanya: Tanya[];
@@ -211,6 +213,7 @@ export const KONTEN_BAWAAN: Konten = {
   ],
   cottageJudul: "Cottage kayu besi",
   cottageIsi: "Rumah panggung berdinding kayu besi berkualitas dengan teras menghadap taman kelapa. Dibangun dari bahan lokal, dirancang untuk angin laut mengalir.",
+  hargaTermasuk: ["Makan 3 kali sehari", "Kayak dan paddle board", "Alat snorkeling", "Fins", "Internet Starlink 24 jam"],
   cottageFitur: ["Teras pribadi dengan kursi dan lampu hangat", "Tempat tidur dengan kelambu dan kamar mandi dalam", "Area bilas dan penyimpanan peralatan selam", "Beberapa langkah ke pantai dan dermaga"],
   jadwal: [
     { jam: "06.30", judul: "Sarapan", isi: "Kopi, buah, dan sarapan hangat di teras makan." },
@@ -355,6 +358,7 @@ export const KONTEN_BAWAAN_EN: Konten = {
   ],
   cottageJudul: "Ironwood cottages",
   cottageIsi: "Stilt houses with walls of quality ironwood and a terrace facing the coconut garden. Built from local materials and designed to let the sea breeze through.",
+  hargaTermasuk: ["3 meals a day", "Kayak and paddle board", "Snorkeling kit", "Fins", "Starlink internet, 24 hours"],
   cottageFitur: ["Private terrace with chairs and warm lights", "Bed with mosquito net and en-suite bathroom", "Rinse area and storage for dive gear", "A few steps to the beach and jetty"],
   jadwal: [
     { jam: "06.30", judul: "Breakfast", isi: "Coffee, fruit, and a warm breakfast on the dining terrace." },
@@ -456,6 +460,7 @@ export function rapikanKonten(o: Partial<Konten> | null | undefined, bahasa: "en
     cottageJudul: s(k.cottageJudul, b.cottageJudul),
     cottageIsi: s(k.cottageIsi, b.cottageIsi),
     cottageFitur: Array.isArray(k.cottageFitur) ? k.cottageFitur.filter((x) => typeof x === "string").slice(0, 20) : b.cottageFitur,
+    hargaTermasuk: Array.isArray(k.hargaTermasuk) ? k.hargaTermasuk.filter((x): x is string => typeof x === "string").map((x) => x.slice(0, 80)).slice(0, 10) : b.hargaTermasuk,
     jadwal: arr(k.jadwal, b.jadwal, (x) => ({ jam: s(x.jam, ""), judul: s(x.judul, ""), isi: s(x.isi, "") })),
     galeriJudul: s(k.galeriJudul, b.galeriJudul),
     /* FAQ bawaan versi pertama (3 pertanyaan) diganti FAQ lengkap yang disesuaikan dari situs DAMPIER (November 2026). FAQ yang sudah diubah pemilik dibiarkan. */

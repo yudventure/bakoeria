@@ -201,6 +201,7 @@ export default function Website() {
             <Bidang label="Judul"><input className={masukan} value={k.cottageJudul} onChange={(e) => set("cottageJudul", e.target.value)} /></Bidang>
             <Bidang label="Isi"><textarea rows={3} className={masukan} value={k.cottageIsi} onChange={(e) => set("cottageIsi", e.target.value)} /></Bidang>
             <Bidang label="Fasilitas" ket="Satu baris satu fasilitas."><textarea rows={5} className={masukan} value={k.cottageFitur.join("\n")} onChange={(e) => set("cottageFitur", e.target.value.split("\n"))} /></Bidang>
+            <Bidang label="Sudah termasuk (kartu harga biru)" ket="Tampil bercentang di kartu harga di samping galeri menginap. Satu baris satu item, paling banyak 10."><textarea rows={5} className={masukan} value={k.hargaTermasuk.join("\n")} onChange={(e) => set("hargaTermasuk", e.target.value.split("\n"))} /></Bidang>
           </div>
         </Kartu>
         <Kartu judul="Video">

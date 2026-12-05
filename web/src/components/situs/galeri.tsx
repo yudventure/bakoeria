@@ -24,10 +24,15 @@ function susunKolom(foto: FotoGaleri[], kolom: number): { x: FotoGaleri; i: numb
   }
   const hasil: typeof isi[] = Array.from({ length: kolom }, () => []);
   const tinggi = Array(kolom).fill(0);
+  const tegak = (v: { x: FotoGaleri }) => rasio(v.x) >= 0.95;
   for (const v of urut) {
-    const k = tinggi.indexOf(Math.min(...tinggi));
-    hasil[k].push(v);
-    tinggi[k] += rasio(v.x) + 0.04;
+    /* Kolom yang tingginya hampir sama dengan yang terpendek; pilih yang foto terakhirnya beda orientasi supaya selang-seling di tiap kolom. */
+    const min = Math.min(...tinggi);
+    const calon = tinggi.map((t, k) => k).filter((k) => tinggi[k] <= min + 0.7);
+    const beda = calon.filter((k) => { const akhir = hasil[k].at(-1); return !akhir || tegak(akhir) !== tegak(v); });
+    const pilih = (beda.length ? beda : calon).reduce((a, b) => (tinggi[b] < tinggi[a] ? b : a));
+    hasil[pilih].push(v);
+    tinggi[pilih] += rasio(v.x) + 0.04;
   }
   return hasil;
 }

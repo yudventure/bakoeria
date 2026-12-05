@@ -28,7 +28,7 @@ const Ikon = ({ d, className = "" }: { d: string; className?: string }) => (
   <svg viewBox="0 0 24 24" className={`size-5 shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
 
-export default function Menginap({ jenis, isi, bahasa, tanda, video, galeri, poster, pesan = "#pesan", katalog = [], perahu }: { /** Kartu perahu antar-jemput, di bawah fasilitas. */ perahu?: React.ReactNode; /** Katalog fasilitas kamar: ikon pilihan pemilik untuk tiap fasilitas. */ katalog?: Fasilitas[]; /** Foto galeri menginap, berurutan; jumlahnya bebas. */ galeri: Gambar[]; poster: Gambar; jenis: { r: Kamar; unit: number }[]; isi: string; bahasa: Bahasa; /** Tujuan tombol pesan: "#pesan", WhatsApp, atau "" (tombol disembunyikan). */ pesan?: string; tanda: React.ReactNode; /** Id video YouTube, atau "" bila belum diisi. */ video: string }) {
+export default function Menginap({ termasuk = [], jenis, isi, bahasa, tanda, video, galeri, poster, pesan = "#pesan", katalog = [], perahu }: { /** Daftar "sudah termasuk" di kartu harga. */ termasuk?: string[]; /** Kartu perahu antar-jemput, di bawah fasilitas. */ perahu?: React.ReactNode; /** Katalog fasilitas kamar: ikon pilihan pemilik untuk tiap fasilitas. */ katalog?: Fasilitas[]; /** Foto galeri menginap, berurutan; jumlahnya bebas. */ galeri: Gambar[]; poster: Gambar; jenis: { r: Kamar; unit: number }[]; isi: string; bahasa: Bahasa; /** Tujuan tombol pesan: "#pesan", WhatsApp, atau "" (tombol disembunyikan). */ pesan?: string; tanda: React.ReactNode; /** Id video YouTube, atau "" bila belum diisi. */ video: string }) {
   const t = KAMUS[bahasa];
   const g = t.galeri;
   const fitur = (r: Kamar) => (bahasa === "id" ? (r.featuresId.length ? r.featuresId : r.featuresEn) : r.featuresEn.length ? r.featuresEn : r.featuresId);
@@ -79,7 +79,19 @@ export default function Menginap({ jenis, isi, bahasa, tanda, video, galeri, pos
                   <b className="block whitespace-nowrap font-display text-[clamp(30px,3.2vw,40px)] font-medium">{rupiah(termurah)}</b>
                   <span className="mt-1 block text-[13px] text-white/70">{t.perMalam}</span>
                 </p>
-                <p className="mt-2 text-[13.5px] text-white/75">{g.hargaKet}</p>
+                {termasuk.length ? (
+                  <>
+                  <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.14em] text-emas-muda">{g.termasukJudul}</p>
+                  <ul className="mt-2.5 grid gap-2 text-[14px] text-white/90">
+                    {termasuk.map((x) => (
+                      <li key={x} className="flex items-start gap-2.5">
+                        <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-emas-muda text-malam"><svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg></span>
+                        {x}
+                      </li>
+                    ))}
+                  </ul>
+                  </>
+                ) : <p className="mt-2 text-[13.5px] text-white/75">{g.hargaKet}</p>}
               </div>
               {pesan && <a href={pesan} {...(pesan.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="relative mt-5 inline-flex items-center gap-3 self-start rounded-full bg-white py-2 pl-5 pr-2 text-sm font-bold text-malam transition hover:bg-emas-muda">
                 {t.cekKetersediaan}
