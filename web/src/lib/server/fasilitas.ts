@@ -33,6 +33,8 @@ const MIGRASI: { tanda: string; kunci: string[] }[] = [
 const GANTI_LABEL: { tanda: string; kunci: string; lama: { en: string; id: string } }[] = [
   /* November 2026, pemilik: antar-jemput perahu tidak termasuk harga kamar. */
   { tanda: "transferTerpisah", kunci: "transfer", lama: { en: "Boat transfer", id: "Antar-jemput perahu" } },
+  /* Desember 2026, pemilik: Wi-Fi Starlink menyala 24 jam karena memakai baterai khusus. */
+  { tanda: "wifi24Jam", kunci: "wifi", lama: { en: "Starlink Wi-Fi", id: "Wi-Fi Starlink" } },
 ];
 async function gantiLabel(g: (typeof GANTI_LABEL)[number]) {
   const tanda = await bacaJson<Record<string, string> | null>("migrasi-fasilitas.json", null);

@@ -1,6 +1,6 @@
-import { adaGaleri, galeriDariSlot } from "@/lib/foto";
+import { adaGaleri, GALERI_PINTAR, galeriDariSlot, type GaleriPintar } from "@/lib/foto";
 import { wajib } from "@/lib/server/akses";
-import { bacaPetaFoto, ubahGaleri } from "@/lib/server/foto";
+import { aturPintar, bacaPetaFoto, ubahGaleri } from "@/lib/server/foto";
 import { badan, gagal, ok } from "@/lib/server/rute";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +24,11 @@ export async function PATCH(req: Request) {
   const a = await wajib("website");
   if (a instanceof Response) return a;
   const o = await badan(req);
+  /* Sakelar urutan pintar: { nama, pintar: true | false } */
+  if (typeof o.pintar === "boolean") {
+    if (!GALERI_PINTAR.includes(o.nama as GaleriPintar)) return gagal("Galeri ini tidak memakai urutan pintar.");
+    return ok({ pintar: await aturPintar(o.nama as GaleriPintar, o.pintar) });
+  }
   if (!adaGaleri(o.nama) || typeof o.kunci !== "string" || !Array.isArray(o.fokus)) return gagal("Data fokus tidak lengkap.");
   const [x, y] = (o.fokus as unknown[]).map((v) => Math.min(100, Math.max(0, Math.round(Number(v) || 50))));
   const galeri = await ubahGaleri(o.nama, (lama) => lama.map((it) => (it.kunci === o.kunci && it.foto ? { ...it, foto: { ...it.foto, fokus: [x, y] } } : it)));

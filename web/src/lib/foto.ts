@@ -170,3 +170,41 @@ export const atribut = (g: Gambar, sizes: string, style?: CSSProperties) => ({
   ...(g.srcSet ? { srcSet: g.srcSet, sizes } : {}),
   ...(g.style || style ? { style: { ...style, ...g.style } } : {}),
 });
+
+/* ---------- Urutan pintar galeri menginap dan aktivitas (tata letak seperti Booking.com) */
+
+/** Galeri yang bisa memakai urutan pintar (bukan karosel perahu). */
+export const GALERI_PINTAR = ["menginap", "aktivitas"] as const;
+export type GaleriPintar = (typeof GALERI_PINTAR)[number];
+export type PetaPintar = Record<GaleriPintar, boolean>;
+export const PINTAR_BAWAAN: PetaPintar = { menginap: true, aktivitas: true };
+
+/** Orientasi foto dari ukurannya. Foto bawaan tanpa ukuran dianggap lanskap. */
+export function orientasi(w?: number | null, h?: number | null): "lanskap" | "potret" | "persegi" {
+  if (!w || !h) return "lanskap";
+  if (w / h >= 1.15) return "lanskap";
+  if (h / w >= 1.15) return "potret";
+  return "persegi";
+}
+
+/**
+ * Posisi di situs: 1 foto besar, 2 dan 3 di samping, 4 sampai 8 deretan kecil,
+ * 9 dan seterusnya hanya di halaman Semua foto. Semua posisi yang tampil berbingkai lanskap.
+ */
+export function posisiGaleri(i: number): { nama: string; tampil: boolean } {
+  if (i === 0) return { nama: "Foto besar", tampil: true };
+  if (i < 3) return { nama: "Samping", tampil: true };
+  if (i < 8) return { nama: "Deretan kecil", tampil: true };
+  return { nama: "Semua foto", tampil: false };
+}
+
+/**
+ * Urutan pintar: foto lanskap lebih dulu, lalu persegi, lalu potret, dengan urutan
+ * asli tetap dipakai di antara foto yang sejenis. Foto potret tidak terpotong di
+ * bingkai lanskap dan tetap tampil utuh di halaman Semua foto.
+ */
+export function urutPintar<T>(daftar: T[], ukuran: (x: T) => { w?: number | null; h?: number | null }): T[] {
+  const nilai = { lanskap: 0, persegi: 1, potret: 2 } as const;
+  return daftar.map((x, i) => ({ x, i, o: nilai[orientasi(ukuran(x).w, ukuran(x).h)] })).sort((a, b) => a.o - b.o || a.i - b.i).map((v) => v.x);
+}
+export const ukuranItem = (it: ItemGaleri) => ({ w: it.foto?.w, h: it.foto?.h });

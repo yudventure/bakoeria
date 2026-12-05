@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { daftarLebar, GALERI, NAMA_GALERI, SLOT_FOTO, urlFoto, type Foto, type ItemGaleri, type NamaGaleri, type PetaFoto, type PetaGaleri, type SlotFoto } from "@/lib/foto";
+import { daftarLebar, GALERI, GALERI_PINTAR, NAMA_GALERI, orientasi, PINTAR_BAWAAN, posisiGaleri, SLOT_FOTO, ukuranItem, urlFoto, urutPintar, type Foto, type GaleriPintar, type ItemGaleri, type NamaGaleri, type PetaFoto, type PetaGaleri, type PetaPintar, type SlotFoto } from "@/lib/foto";
 import { api } from "./api";
 import { Galat, Kartu, Memuat, Tombol, useToast } from "./ui";
 
@@ -186,6 +186,7 @@ export default function FotoSitus({ grup, galeri: namaGaleri, judul = "Foto" }: 
   const toast = useToast();
   const [peta, setPeta] = useState<PetaFoto | null>(null);
   const [galeri, setGaleri] = useState<PetaGaleri | null>(null);
+  const [pintar, setPintar] = useState<PetaPintar>(PINTAR_BAWAAN);
   const [galat, setGalat] = useState("");
   /* Status unggahan per kunci: id slot, atau "galeri:<nama>:<n>" untuk foto galeri yang sedang diunggah. */
   const [status, setStatus] = useState<Record<string, Status>>({});
@@ -198,7 +199,7 @@ export default function FotoSitus({ grup, galeri: namaGaleri, judul = "Foto" }: 
   const antrean = useRef<Promise<unknown>>(Promise.resolve());
   const nomor = useRef(0);
   useEffect(() => {
-    api<{ foto: PetaFoto; galeri: PetaGaleri }>("/api/foto").then((r) => { setPeta(r.foto); setGaleri(r.galeri); }).catch((e) => setGalat(e.message));
+    api<{ foto: PetaFoto; galeri: PetaGaleri; pintar?: PetaPintar }>("/api/foto").then((r) => { setPeta(r.foto); setGaleri(r.galeri); if (r.pintar) setPintar(r.pintar); }).catch((e) => setGalat(e.message));
   }, []);
   const jalan = Object.values(status).some((x) => !x.gagal);
   useEffect(() => {
@@ -297,9 +298,22 @@ export default function FotoSitus({ grup, galeri: namaGaleri, judul = "Foto" }: 
     }
   }
   const unggahanGaleri = Object.entries(status).filter(([k]) => namaGaleri && k.startsWith(`galeri:${namaGaleri}:`));
-  const mosaik = namaGaleri ? GALERI[namaGaleri].mosaik : 0;
-  const tampil = namaGaleri ? mosaik + GALERI[namaGaleri].tetap : 0;
   const karosel = namaGaleri ? GALERI[namaGaleri].karosel : false;
+  /* Galeri bergaya Booking.com: posisi tampil dihitung dari urutan pintar bila sakelarnya menyala. */
+  const bisaPintar = !!namaGaleri && (GALERI_PINTAR as readonly string[]).includes(namaGaleri);
+  const pintarNyala = bisaPintar && pintar[namaGaleri as GaleriPintar];
+  const urutanTampil = pintarNyala ? urutPintar(daftar, ukuranItem) : daftar;
+  const posisiTampil = (it: ItemGaleri) => urutanTampil.indexOf(it);
+  async function ubahPintar(nyala: boolean) {
+    if (!namaGaleri) return;
+    try {
+      const r = await api<{ pintar: PetaPintar }>("/api/foto/galeri", { method: "PATCH", body: { nama: namaGaleri, pintar: nyala } });
+      setPintar(r.pintar);
+      toast(nyala ? "Urutan pintar menyala" : "Urutan pintar mati, urutan diatur manual");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal", "galat");
+    }
+  }
 
   const slot = SLOT_FOTO.filter((s) => grup.includes(s.grup) && !SLOT_GALERI.has(s.id));
   return (
@@ -358,7 +372,7 @@ export default function FotoSitus({ grup, galeri: namaGaleri, judul = "Foto" }: 
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-sm font-bold">{GALERI[namaGaleri].label} · {daftar.length} foto</p>
-              <p className="text-xs text-panel-redup">{karosel ? "Foto digeser di kartu perahu (karosel), foto pertama jadi sampul. Tambahkan foto luar, kabin, kursi, dan mesin." : <>{mosaik} foto pertama mengisi mosaik di situs{tampil > mosaik ? `, ${tampil - mosaik} berikutnya sebaris di bawahnya (selalu tampil)` : ""}; sisanya tampil setelah pengunjung menekan “Show more”.</>} Seret foto atau pakai tombol ‹ › untuk mengatur urutan.</p>
+              <p className="text-xs text-panel-redup">{karosel ? "Foto digeser di kartu perahu (karosel), foto pertama jadi sampul. Tambahkan foto luar, kabin, kursi, dan mesin." : "Tata letak seperti Booking.com. Semua posisi yang tampil berbingkai lanskap (mendatar), foto potret (tegak) terpotong di sana tetapi tampil utuh di halaman Semua foto."} Seret foto atau pakai tombol ‹ › untuk mengatur urutan.</p>
             </div>
             <div className="flex gap-2">
               <Tombol kecil varian="garis" onClick={async () => {
@@ -368,6 +382,22 @@ export default function FotoSitus({ grup, galeri: namaGaleri, judul = "Foto" }: 
               <Tombol kecil onClick={() => pilihBanyak.current?.click()}>+ Tambah foto</Tombol>
             </div>
           </div>
+          {bisaPintar && (
+            <div className="mt-4 grid gap-3 rounded-2xl bg-panel-latar p-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+              <label className="flex items-start gap-3">
+                <input type="checkbox" className="mt-1 size-5" checked={pintarNyala} onChange={(e) => ubahPintar(e.target.checked)} />
+                <span>
+                  <b className="text-sm">Urutan pintar</b>
+                  <span className="block text-xs text-panel-redup">{pintarNyala ? "Menyala. Situs otomatis menaruh foto lanskap di posisi besar, lalu persegi, lalu potret. Di antara foto sejenis, urutan di bawah tetap dipakai." : "Mati. Situs memakai urutan persis seperti di bawah. Taruh foto lanskap terbaik di posisi 1 sampai 8."}</span>
+                </span>
+              </label>
+              <div className="grid grid-cols-2 gap-2 text-xs md:grid-cols-4">
+                {[["1", "Foto besar", "Lanskap terbaik"], ["2–3", "Samping", "Lanskap"], ["4–8", "Deretan kecil", "Lanskap atau persegi"], ["9 dst", "Semua foto", "Potret aman di sini"]].map(([n, nama, ket]) => (
+                  <div key={n} className="rounded-xl bg-white px-3 py-2 ring-1 ring-panel-garis"><b className="block text-[13px]">{n} · {nama}</b><span className="text-panel-redup">{ket}</span></div>
+                ))}
+              </div>
+            </div>
+          )}
           <ol className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
             {daftar.map((it, i) => (
               <li
@@ -382,7 +412,20 @@ export default function FotoSitus({ grup, galeri: namaGaleri, judul = "Foto" }: 
               >
                 <button type="button" disabled={!it.foto} title={it.foto ? "Klik untuk memilih titik fokus" : undefined} onClick={(e) => fokusGaleri(it, e)} className={`relative block aspect-[4/3] w-full overflow-hidden bg-panel-garis ${it.foto ? "cursor-crosshair" : "cursor-grab"}`}>
                   <img src={it.foto ? urlFoto(it.foto, it.foto.lebar[0]) : it.bawaan!} alt="" draggable={false} className="size-full object-cover" style={it.foto ? { objectPosition: `${it.foto.fokus[0]}% ${it.foto.fokus[1]}%` } : undefined} />
-                  <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${i < tampil || (karosel && i === 0) ? "bg-panel-utama text-white" : "bg-white/90 text-panel-tinta"}`}>{i + 1}{karosel ? (i === 0 ? " · sampul" : "") : i < mosaik ? " · mosaik" : i < tampil ? " · baris bawah" : " · show more"}</span>
+                  {karosel ? (
+                    <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${i === 0 ? "bg-panel-utama text-white" : "bg-white/90 text-panel-tinta"}`}>{i + 1}{i === 0 ? " · sampul" : ""}</span>
+                  ) : (() => {
+                    const n = posisiTampil(it);
+                    const pos = posisiGaleri(n);
+                    const o = orientasi(it.foto?.w, it.foto?.h);
+                    const salah = pos.tampil && o === "potret";
+                    return (
+                      <>
+                        <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${pos.tampil ? "bg-panel-utama text-white" : "bg-white/90 text-panel-tinta"}`}>{pintarNyala && n !== i ? `tampil #${n + 1}` : `#${i + 1}`} · {pos.nama}</span>
+                        <span className={`absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${salah ? "bg-panel-merah text-white" : o === "potret" ? "bg-panel-kuning-lembut text-panel-kuning" : "bg-white/90 text-panel-tinta"}`}>{o === "lanskap" ? "Lanskap" : o === "potret" ? "Potret" : "Persegi"}{salah ? ", akan terpotong" : ""}</span>
+                      </>
+                    );
+                  })()}
                   {it.foto && <span aria-hidden="true" className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-panel-hijau/80 shadow" style={{ left: `${it.foto.fokus[0]}%`, top: `${it.foto.fokus[1]}%` }} />}
                 </button>
                 <div className="flex items-center justify-between gap-1 px-2 py-1.5">

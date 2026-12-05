@@ -1,7 +1,7 @@
 import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { GALERI, galeriDariSlot, MAKS_GALERI, NAMA_GALERI, rapikanGaleri, rapikanPetaFoto, type Foto, type ItemGaleri, type NamaGaleri, type PetaFoto, type PetaGaleri, type SlotFoto } from "@/lib/foto";
+import { GALERI, GALERI_PINTAR, PINTAR_BAWAAN, type GaleriPintar, type PetaPintar, galeriDariSlot, MAKS_GALERI, NAMA_GALERI, rapikanGaleri, rapikanPetaFoto, type Foto, type ItemGaleri, type NamaGaleri, type PetaFoto, type PetaGaleri, type SlotFoto } from "@/lib/foto";
 import { bacaJson, dirData, ubahJson } from "./gudang";
 
 /**
@@ -126,4 +126,19 @@ export async function bacaBerkasFoto(nama: string): Promise<{ isi: Buffer; jenis
   } catch {
     return null;
   }
+}
+
+/** Sakelar urutan pintar per galeri, disimpan di galeri.json dengan kunci "_pintar". */
+export async function bacaPintar(): Promise<PetaPintar> {
+  const g = (await bacaJson<Record<string, unknown>>("galeri.json", {})) ?? {};
+  const p = (g._pintar ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(GALERI_PINTAR.map((n) => [n, typeof p[n] === "boolean" ? (p[n] as boolean) : PINTAR_BAWAAN[n]])) as PetaPintar;
+}
+export async function aturPintar(nama: GaleriPintar, nyala: boolean): Promise<PetaPintar> {
+  await ubahJson<Record<string, unknown>>("galeri.json", {}, (lama) => {
+    const g = { ...(lama ?? {}) };
+    g._pintar = { ...((g._pintar as Record<string, boolean>) ?? {}), [nama]: nyala };
+    return g;
+  }, 0o644);
+  return bacaPintar();
 }

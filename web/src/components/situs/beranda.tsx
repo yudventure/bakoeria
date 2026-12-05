@@ -12,10 +12,10 @@ import { tautanResort, idYoutube, nomorTampil, nomorWa, sumberVideo, titikResort
 import { KAMUS, type Bahasa } from "@/lib/kamus";
 import { ambilKamar, type Kamar } from "@/lib/server/buku";
 import { bacaKonten, bacaPengaturan } from "@/lib/server/simpanan";
-import { bacaGaleri, bacaPetaFoto } from "@/lib/server/foto";
+import { bacaGaleri, bacaPetaFoto, bacaPintar } from "@/lib/server/foto";
 import { bacaKatalog, pastikanFasilitasTamu } from "@/lib/server/fasilitas";
 import { ikonFasilitas, type Fasilitas } from "@/lib/fasilitas";
-import { atribut, gambar, gambarItem, type SlotFoto } from "@/lib/foto";
+import { atribut, gambar, gambarItem, ukuranItem, urutPintar, type SlotFoto } from "@/lib/foto";
 import { Ikon } from "@/components/situs/ikon";
 import { Nav } from "@/components/situs/interaksi";
 import { Gerak, JudulHero } from "@/components/situs/gerak";
@@ -79,7 +79,10 @@ export default async function Beranda({ bahasa }: { bahasa: Bahasa }) {
   const [k, set, kamar, petaFoto] = await Promise.all([bacaKonten(bahasa), bacaPengaturan(), kamarPublik(), bacaPetaFoto()]);
   /* Foto unggahan dari dashboard (WebP beberapa ukuran), atau foto bawaan bila slotnya belum diisi. */
   const g = (slot: SlotFoto) => gambar(petaFoto, slot);
-  const galeri = await bacaGaleri(petaFoto);
+  const galeriTersimpan = await bacaGaleri(petaFoto);
+  /* Urutan pintar (sakelar di Website, galeri): foto lanskap lebih dulu supaya bingkai besar tidak memotong foto potret. */
+  const pintar = await bacaPintar();
+  const galeri = { ...galeriTersimpan, menginap: pintar.menginap ? urutPintar(galeriTersimpan.menginap, ukuranItem) : galeriTersimpan.menginap, aktivitas: pintar.aktivitas ? urutPintar(galeriTersimpan.aktivitas, ukuranItem) : galeriTersimpan.aktivitas };
   /* Fasilitas berikon dari katalog yang diatur pemilik, diterjemahkan sesuai bahasa halaman. */
   const katalog = await bacaKatalog();
   const terjemah = (daftar: Fasilitas[], kunci: string[] = []) => kunci.map((x) => daftar.find((d) => d.kunci === x)).filter((x): x is Fasilitas => Boolean(x)).map((x) => ({ d: ikonFasilitas(x.ikon), label: bahasa === "id" ? x.id : x.en }));

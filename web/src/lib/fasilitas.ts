@@ -82,7 +82,7 @@ export const KATALOG_BAWAAN: KatalogFasilitas = {
     f("snorkel", "snorkel", "Free snorkeling gear", "Gratis alat snorkel"),
     f("transfer", "perahu", "Boat transfer, paid separately", "Antar-jemput perahu, bayar terpisah"),
     f("listrik", "listrik", "Electricity from 6 pm to 6 am", "Listrik dari jam 18.00 sampai 06.00"),
-    f("wifi", "wifi", "Starlink Wi-Fi", "Wi-Fi Starlink"),
+    f("wifi", "wifi", "Starlink Wi-Fi, 24 hours", "Wi-Fi Starlink 24 jam"),
     f("teras", "kursi", "Private terrace", "Teras pribadi"),
     f("handuk", "handuk", "Towels", "Handuk"),
     f("air-minum", "air", "Drinking water", "Air minum"),

@@ -1,6 +1,6 @@
 import { adaGaleri, adaSlot } from "@/lib/foto";
 import { wajib } from "@/lib/server/akses";
-import { aturSlot, bacaGaleri, bacaPetaFoto, ID_SAH, resmikan } from "@/lib/server/foto";
+import { aturSlot, bacaGaleri, bacaPetaFoto, bacaPintar, ID_SAH, resmikan } from "@/lib/server/foto";
 import { badan, gagal, ok } from "@/lib/server/rute";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export async function GET() {
   const a = await wajib("website");
   if (a instanceof Response) return a;
   const foto = await bacaPetaFoto();
-  return ok({ foto, galeri: await bacaGaleri(foto) });
+  return ok({ foto, galeri: await bacaGaleri(foto), pintar: await bacaPintar() });
 }
 
 /**
