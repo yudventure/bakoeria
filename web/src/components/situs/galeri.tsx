@@ -34,7 +34,7 @@ export default function Galeri({ foto, teks, children }: { foto: FotoGaleri[]; t
     <button key={x.src + i} type="button" onClick={() => (lebih ? setSemua(true) : setBuka(i))} aria-label={lebih ? `${t.lihatSemua}, ${foto.length} ${t.satuan}` : `${teks.buka}, ${x.alt}`}
       className={`group relative min-h-0 overflow-hidden rounded-xl bg-busa outline-none ring-emas-tua ring-offset-2 ring-offset-[#F6F4EF] focus-visible:ring-2 ${kelas}`}>
       <img src={x.src} srcSet={x.srcSet} sizes={x.srcSet ? sizes : undefined} style={x.style} alt={x.alt} loading="lazy" className={`size-full object-cover transition duration-700 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.04] group-hover:brightness-95 ${x.posisi ?? ""}`} />
-      {lebih ? <span className="absolute inset-0 grid place-items-center bg-malam/55 text-lg font-bold text-white">+{lebih} {t.satuan}</span> : null}
+      {lebih ? <span className="absolute inset-0 grid place-items-center bg-malam/55 text-lg font-bold text-white">+{lebih} {lebih === 1 && t.satuan === "photos" ? "photo" : t.satuan}</span> : null}
     </button>
   );
 
