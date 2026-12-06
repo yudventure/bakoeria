@@ -99,7 +99,9 @@ export async function tarik(feedId: string) {
       const blokir = channel === "AIRBNB" && blokirAirbnb(e.ringkasan);
       const statusBaru: Status = blokir ? "BLOCKED" : !ada || ["CONFLICT", "CANCELLED", "BLOCKED"].includes(ada.status) ? "CONFIRMED" : (ada.status as Status);
       if (ada) {
-        const statusSama = ada.status === statusBaru || ada.status === "CONFLICT";
+        // Pesanan yang bentrok dibiarkan bentrok sampai ditangani tim; blokir yang
+        // dulu tercatat bentrok diperbarui menjadi kamar ditutup.
+        const statusSama = ada.status === statusBaru || (ada.status === "CONFLICT" && !blokir);
         if (String(ada.check_in).slice(0, 10) === e.mulai && String(ada.check_out).slice(0, 10) === e.selesai && statusSama) continue;
         await ubahBooking(ada.id, { checkIn: e.mulai, checkOut: e.selesai, status: statusBaru, notes: blokir ? `Ditutup di ${label || "Airbnb"}` : undefined }, "Sinkron iCal", { bentrokJadiKonflik: true });
         hitung.updatedCount++;
