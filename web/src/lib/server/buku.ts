@@ -184,9 +184,14 @@ export async function penghuni(roomId: string, masuk: string, keluar: string, ke
  * (FOR UPDATE), jadi selalu melihat data terbaru meski transaksi lain baru
  * saja menyimpan. Detailnya dimuat sesudahnya untuk pesan galat.
  */
-async function tabrakan(k: K, roomId: string, masuk: string, keluar: string, kecuali?: string): Promise<Pesanan[]> {
+/**
+ * Pesanan lain yang menempati kamar pada rentang itu. Untuk impor iCal
+ * (`abaikanBlokirIcal`), kamar yang ditutup oleh kalender OTA lain tidak
+ * dihitung: penutupan bukan penjualan, jadi tidak bisa membuat jual ganda.
+ */
+async function tabrakan(k: K, roomId: string, masuk: string, keluar: string, kecuali?: string, abaikanBlokirIcal = false): Promise<Pesanan[]> {
   const ids = await kueri<{ id: string }>(
-    `SELECT id FROM bookings WHERE room_id = ? AND status IN (?) AND check_in < ? AND check_out > ? ${kecuali ? "AND id <> ?" : ""} FOR UPDATE`,
+    `SELECT id FROM bookings WHERE room_id = ? AND status IN (?) AND check_in < ? AND check_out > ? ${kecuali ? "AND id <> ?" : ""} ${abaikanBlokirIcal ? "AND NOT (status = 'BLOCKED' AND source = 'ICAL')" : ""} FOR UPDATE`,
     [roomId, MENEMPATI, keluar, masuk, ...(kecuali ? [kecuali] : [])],
     k,
   );
@@ -258,8 +263,10 @@ export async function buatBooking(d: DataBooking, aktor: string | null, opsi: { 
     if (opsi.sebelumSimpan) await opsi.sebelumSimpan(k);
     let status = d.status;
     let conflictGroup = d.conflictGroup ?? null;
-    if (MENEMPATI.includes(status)) {
-      const lawan = await tabrakan(k, d.roomId, d.checkIn, d.checkOut);
+    // Penutupan kamar (BLOCKED) tidak pernah bentrok: menutup tanggal yang
+    // sudah terisi atau sudah ditutup tetap aman.
+    if (MENEMPATI.includes(status) && status !== "BLOCKED") {
+      const lawan = await tabrakan(k, d.roomId, d.checkIn, d.checkOut, undefined, opsi.bentrokJadiKonflik);
       if (lawan.length) {
         if (!opsi.bentrokJadiKonflik) throw new BentrokError(lawan);
         status = "CONFLICT";
@@ -309,8 +316,8 @@ export async function ubahBooking(id: string, d: Partial<DataBooking>, aktor: st
     if (!lama) throw new Error("Pesanan tidak ditemukan.");
     const akhir = { roomId: d.roomId ?? lama.roomId, checkIn: d.checkIn ?? lama.checkIn, checkOut: d.checkOut ?? lama.checkOut, status: d.status ?? lama.status };
     const ubah: Partial<DataBooking> = { ...d };
-    if (MENEMPATI.includes(akhir.status)) {
-      const lawan = await tabrakan(k, akhir.roomId, akhir.checkIn, akhir.checkOut, id);
+    if (MENEMPATI.includes(akhir.status) && akhir.status !== "BLOCKED") {
+      const lawan = await tabrakan(k, akhir.roomId, akhir.checkIn, akhir.checkOut, id, opsi.bentrokJadiKonflik);
       if (lawan.length) {
         if (!opsi.bentrokJadiKonflik) throw new BentrokError(lawan);
         ubah.status = "CONFLICT";
