@@ -42,14 +42,21 @@ function soketAda() {
 }
 
 type Env = ReturnType<typeof envDb>;
-type Cara = { label: string; opsi: { host?: string; port?: number; socketPath?: string } };
+/**
+ * mysql2 3.26 menolak mengambil kunci publik RSA server pada sambungan TCP tanpa TLS
+ * (GHSA-cc6q-ch5m-cffx). Di alamat loopback (MySQL di mesin yang sama) lalu lintasnya
+ * tidak bisa disadap atau dipalsukan pihak lain, jadi pengambilan itu tetap diizinkan
+ * supaya akun caching_sha2_password tetap bisa masuk. Alamat lain tetap ditolak.
+ */
+type Cara = { label: string; opsi: { host?: string; port?: number; socketPath?: string; allowPublicKeyRetrieval?: boolean } };
+const LOOPBACK = ["localhost", "127.0.0.1", "::1"];
 function caraHubung(e: Env): Cara[] {
   if (e.socket) return [{ label: `soket ${e.socket}`, opsi: { socketPath: e.socket } }];
-  if (!["localhost", "127.0.0.1", "::1"].includes(e.host)) return [{ label: `${e.host}:${e.port}`, opsi: { host: e.host, port: e.port } }];
+  if (!LOOPBACK.includes(e.host)) return [{ label: `${e.host}:${e.port}`, opsi: { host: e.host, port: e.port } }];
   return [
     ...soketAda().map((p) => ({ label: `soket ${p}`, opsi: { socketPath: p } })),
-    { label: `127.0.0.1:${e.port}`, opsi: { host: "127.0.0.1", port: e.port } },
-    ...(e.host === "127.0.0.1" ? [] : [{ label: `${e.host}:${e.port}`, opsi: { host: e.host, port: e.port } }]),
+    { label: `127.0.0.1:${e.port}`, opsi: { host: "127.0.0.1", port: e.port, allowPublicKeyRetrieval: true } },
+    ...(e.host === "127.0.0.1" ? [] : [{ label: `${e.host}:${e.port}`, opsi: { host: e.host, port: e.port, allowPublicKeyRetrieval: true } }]),
   ];
 }
 
