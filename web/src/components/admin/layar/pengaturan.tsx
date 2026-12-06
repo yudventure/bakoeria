@@ -37,7 +37,7 @@ export default function Pengaturan() {
   if (!p || !st) return <Memuat />;
 
   async function simpan() {
-    if (p!.linkBio.some((t) => t.url.trim() && !urlBioSah(t.url.trim()))) {
+    if (p!.linkBio.some((t) => [t.url, ...(t.pilihan ?? []).map((x) => x.url)].some((u) => u.trim() && !urlBioSah(u.trim())))) {
       toast("Ada tautan link bio yang belum benar. Periksa bagian Link bio media sosial.", "galat");
       return;
     }

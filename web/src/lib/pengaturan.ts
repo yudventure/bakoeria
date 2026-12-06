@@ -1,7 +1,7 @@
 import type { Channel } from "@/lib/booking";
 import { KOMISI_BAWAAN } from "@/lib/booking";
 import { IKLAN_KOSONG, rapikanIklan, type Iklan } from "@/lib/iklan";
-import { rapikanTombolBio, TOMBOL_BIO_BAWAAN, type TombolBio } from "@/lib/link-bio";
+import { rapikanTombolBio, TOMBOL_AIRBNB, TOMBOL_BIO_BAWAAN, type TombolBio } from "@/lib/link-bio";
 
 export interface Pengaturan {
   namaResort: string;
@@ -26,6 +26,8 @@ export interface Pengaturan {
   iklan: Iklan;
   /** Tombol di halaman link bio bakoeria.com/links (lib/link-bio.ts). */
   linkBio: TombolBio[];
+  /** Versi isi link bio. Di bawah 2 berarti tombol Airbnb belum pernah ditambahkan ke daftar yang tersimpan. */
+  linkBioVersi: number;
 }
 
 export const PENGATURAN_BAWAAN: Pengaturan = {
@@ -39,7 +41,17 @@ export const PENGATURAN_BAWAAN: Pengaturan = {
   tarifFleksibel: { aktif: true, persen: 20, batasHari: 7 },
   iklan: IKLAN_KOSONG,
   linkBio: TOMBOL_BIO_BAWAAN,
+  linkBioVersi: 2,
 };
+
+/** Menambahkan tombol Airbnb sekali ke link bio yang tersimpan sebelum ada tombol itu (Desember 2026), setelah Booking.com. */
+function tambahAirbnb(daftar: TombolBio[]): TombolBio[] {
+  if (daftar.some((t) => /airbnb\./i.test(t.url))) return daftar;
+  const i = daftar.findIndex((t) => /booking\.com/i.test(t.url));
+  const baru = [...daftar];
+  baru.splice(i >= 0 ? i + 1 : baru.length, 0, { ...TOMBOL_AIRBNB, pilihan: TOMBOL_AIRBNB.pilihan?.map((p) => ({ ...p })) });
+  return baru.slice(0, 6);
+}
 
 export function rapikanPengaturan(o: Partial<Pengaturan> | null | undefined): Pengaturan {
   const b = PENGATURAN_BAWAAN;
@@ -56,7 +68,11 @@ export function rapikanPengaturan(o: Partial<Pengaturan> | null | undefined): Pe
     terimaPesananWeb: typeof k.terimaPesananWeb === "boolean" ? k.terimaPesananWeb : b.terimaPesananWeb,
     bukaMulai: typeof k.bukaMulai === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(k.bukaMulai.trim()) ? k.bukaMulai.trim() : "") : b.bukaMulai,
     iklan: rapikanIklan(k.iklan),
-    linkBio: rapikanTombolBio(k.linkBio),
+    linkBio: (() => {
+      const daftar = rapikanTombolBio(k.linkBio);
+      return Array.isArray(k.linkBio) && n(k.linkBioVersi, 1, 1, 99) < 2 ? tambahAirbnb(daftar) : daftar;
+    })(),
+    linkBioVersi: 2,
     tarifFleksibel: (() => {
       const t = (k.tarifFleksibel && typeof k.tarifFleksibel === "object" ? k.tarifFleksibel : {}) as Record<string, unknown>;
       return { aktif: typeof t.aktif === "boolean" ? t.aktif : b.tarifFleksibel.aktif, persen: n(t.persen, b.tarifFleksibel.persen, 1, 100), batasHari: Math.round(n(t.batasHari, b.tarifFleksibel.batasHari, 1, 60)) };

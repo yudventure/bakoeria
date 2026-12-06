@@ -1,6 +1,6 @@
 "use client";
 
-import { MAKS_TOMBOL_BIO, urlBioSah, type TombolBio } from "@/lib/link-bio";
+import { MAKS_PILIHAN_BIO, MAKS_TOMBOL_BIO, urlBioSah, type PilihanBio, type TombolBio } from "@/lib/link-bio";
 import { Bidang, Kartu, masukan } from "./ui";
 
 /**
@@ -16,6 +16,7 @@ export default function PengaturanLinkBio({ nilai, ubah, boleh, asal }: { nilai:
     [baru[i], baru[j]] = [baru[j], baru[i]];
     ubah(baru);
   };
+  const setPilihan = (i: number, daftar: PilihanBio[]) => set(i, { pilihan: daftar });
   const kecil = "rounded-lg px-2 py-1 text-sm font-bold text-panel-utama underline disabled:opacity-40 disabled:no-underline";
   return (
     <Kartu
@@ -46,6 +47,24 @@ export default function PengaturanLinkBio({ nilai, ubah, boleh, asal }: { nilai:
                 >
                   <input className={`${masukan} font-mono text-sm`} disabled={!boleh} inputMode="url" placeholder="https://" value={t.url} onChange={(e) => set(i, { url: e.target.value })} />
                 </Bidang>
+              </div>
+              <div className="grid gap-2 sm:col-span-2">
+                <b className="text-sm">Pilihan tarik-turun</b>
+                <p className="text-sm text-panel-redup">Opsional. Bila diisi, tombol membuka daftar pilihan, misalnya satu baris per cottage di Airbnb. Tautan tombol di atas menjadi baris terakhir, See all cottages.</p>
+                {(t.pilihan ?? []).map((q, k) => {
+                  const salahQ = q.url.trim() !== "" && !urlBioSah(q.url.trim());
+                  const ubahQ = (x: Partial<PilihanBio>) => setPilihan(i, (t.pilihan ?? []).map((y, m) => (m === k ? { ...y, ...x } : y)));
+                  return (
+                    <div key={k} className="grid gap-2 rounded-xl bg-white p-3 ring-1 ring-panel-garis sm:grid-cols-[1fr_1.4fr_auto] sm:items-center">
+                      <input className={masukan} disabled={!boleh} maxLength={60} placeholder="Nama pilihan" aria-label={`Nama pilihan ${k + 1}`} value={q.judul} onChange={(e) => ubahQ({ judul: e.target.value })} />
+                      <input className={`${masukan} font-mono text-sm ${salahQ ? "ring-2 ring-panel-merah" : ""}`} disabled={!boleh} inputMode="url" placeholder="https://" aria-label={`Tautan pilihan ${k + 1}`} value={q.url} onChange={(e) => ubahQ({ url: e.target.value })} />
+                      <button type="button" className={`${kecil} text-panel-merah`} disabled={!boleh} onClick={() => setPilihan(i, (t.pilihan ?? []).filter((_, m) => m !== k))}>Hapus</button>
+                    </div>
+                  );
+                })}
+                {boleh && (t.pilihan ?? []).length < MAKS_PILIHAN_BIO && (
+                  <button type="button" className="justify-self-start text-sm font-bold text-panel-utama underline" onClick={() => setPilihan(i, [...(t.pilihan ?? []), { judul: "", url: "https://" }])}>+ Tambah pilihan</button>
+                )}
               </div>
             </div>
           );
