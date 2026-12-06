@@ -40,9 +40,18 @@ export async function halamanLinkBio(): Promise<string> {
       const isi = `<i class="ic${LOGO.has(jenis) ? " logo" : ""}">${IKON[jenis]}</i><span>${esc(x.judul)}${x.ket ? `<small>${esc(x.ket)}</small>` : ""}</span>`;
       if (!pilihan.length) return `      <a class="${kelas} r" href="${esc(x.url)}"${sasaran(x.url)}>${isi}${PANAH}</a>`;
       /* Daftar tarik-turun tanpa skrip: <details>. Tautan tombol sendiri menjadi baris terakhir (misalnya semua cottage). */
-      const baris = pilihan.map((p) => `<a href="${esc(p.url)}"${sasaran(p.url)}>${esc(p.judul)}${PANAH}</a>`);
-      if (urlBioSah(x.url)) baris.push(`<a class="all" href="${esc(x.url)}"${sasaran(x.url)}>See all cottages${PANAH}</a>`);
-      return `      <details class="drop r"><summary class="${kelas}">${isi}${TURUN}</summary><div class="menu">${baris.join("")}</div></details>`;
+      const semua = urlBioSah(x.url) ? `<a class="all" href="${esc(x.url)}"${sasaran(x.url)}>See all cottages${PANAH}</a>` : "";
+      /* Dengan foto: karosel kartu yang digeser mendatar. Tanpa foto: daftar baris biasa. */
+      if (pilihan.some((p) => p.foto && urlBioSah(p.foto))) {
+        const kartu = pilihan.map((p) => {
+          const foto = p.foto && urlBioSah(p.foto) ? `<img src="${esc(p.foto)}" alt="${esc(p.judul)}" loading="lazy" decoding="async">` : "";
+          return `<a class="card" href="${esc(p.url)}"${sasaran(p.url)}><span class="ph">${foto}</span><span class="tx"><b>${esc(p.judul)}</b>${p.ket ? `<small>${esc(p.ket)}</small>` : ""}<em>View and book${PANAH}</em></span></a>`;
+        });
+        const titik = pilihan.length > 1 ? `<div class="dots" aria-hidden="true">${pilihan.map((_, k) => `<i${k === 0 ? ' class="on"' : ""}></i>`).join("")}</div>` : "";
+        return `      <details class="drop r"><summary class="${kelas}">${isi}${TURUN}</summary><div class="menu carousel"><div class="track">${kartu.join("")}</div>${titik}${semua}</div></details>`;
+      }
+      const baris = pilihan.map((p) => `<a href="${esc(p.url)}"${sasaran(p.url)}>${esc(p.judul)}${p.ket ? `<small>${esc(p.ket)}</small>` : ""}${PANAH}</a>`);
+      return `      <details class="drop r"><summary class="${kelas}">${isi}${TURUN}</summary><div class="menu">${baris.join("")}${semua}</div></details>`;
     })
     .join("\n");
 

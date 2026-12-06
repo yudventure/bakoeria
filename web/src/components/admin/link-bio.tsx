@@ -50,20 +50,27 @@ export default function PengaturanLinkBio({ nilai, ubah, boleh, asal }: { nilai:
               </div>
               <div className="grid gap-2 sm:col-span-2">
                 <b className="text-sm">Pilihan tarik-turun</b>
-                <p className="text-sm text-panel-redup">Opsional. Bila diisi, tombol membuka daftar pilihan, misalnya satu baris per cottage di Airbnb. Tautan tombol di atas menjadi baris terakhir, See all cottages.</p>
+                <p className="text-sm text-panel-redup">Opsional. Bila diisi, tombol membuka daftar pilihan, misalnya satu cottage di Airbnb per pilihan. Bila ada foto, pilihan tampil sebagai karosel kartu yang digeser. Foto bisa memakai alamat foto dari galeri website (klik kanan foto, salin alamat gambar). Tautan tombol di atas menjadi baris terakhir, See all cottages.</p>
                 {(t.pilihan ?? []).map((q, k) => {
                   const salahQ = q.url.trim() !== "" && !urlBioSah(q.url.trim());
                   const ubahQ = (x: Partial<PilihanBio>) => setPilihan(i, (t.pilihan ?? []).map((y, m) => (m === k ? { ...y, ...x } : y)));
                   return (
-                    <div key={k} className="grid gap-2 rounded-xl bg-white p-3 ring-1 ring-panel-garis sm:grid-cols-[1fr_1.4fr_auto] sm:items-center">
+                    <div key={k} className="grid gap-3 rounded-xl bg-white p-3 ring-1 ring-panel-garis sm:grid-cols-[88px_1fr_1fr]">
+                      <div className="row-span-2 hidden aspect-[4/3] overflow-hidden rounded-lg bg-panel-latar sm:block">
+                        {q.foto && urlBioSah(q.foto) ? <img src={q.foto} alt="" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-xs text-panel-redup">Tanpa foto</span>}
+                      </div>
                       <input className={masukan} disabled={!boleh} maxLength={60} placeholder="Nama pilihan" aria-label={`Nama pilihan ${k + 1}`} value={q.judul} onChange={(e) => ubahQ({ judul: e.target.value })} />
-                      <input className={`${masukan} font-mono text-sm ${salahQ ? "ring-2 ring-panel-merah" : ""}`} disabled={!boleh} inputMode="url" placeholder="https://" aria-label={`Tautan pilihan ${k + 1}`} value={q.url} onChange={(e) => ubahQ({ url: e.target.value })} />
-                      <button type="button" className={`${kecil} text-panel-merah`} disabled={!boleh} onClick={() => setPilihan(i, (t.pilihan ?? []).filter((_, m) => m !== k))}>Hapus</button>
+                      <input className={masukan} disabled={!boleh} maxLength={80} placeholder="Keterangan, misalnya Queen bed, 2 guests" aria-label={`Keterangan pilihan ${k + 1}`} value={q.ket ?? ""} onChange={(e) => ubahQ({ ket: e.target.value })} />
+                      <input className={`${masukan} font-mono text-sm ${salahQ ? "ring-2 ring-panel-merah" : ""}`} disabled={!boleh} inputMode="url" placeholder="Tautan https://" aria-label={`Tautan pilihan ${k + 1}`} value={q.url} onChange={(e) => ubahQ({ url: e.target.value })} />
+                      <div className="flex gap-2">
+                        <input className={`${masukan} min-w-0 flex-1 font-mono text-sm`} disabled={!boleh} placeholder="Foto, misalnya /foto/....webp" aria-label={`Foto pilihan ${k + 1}`} value={q.foto ?? ""} onChange={(e) => ubahQ({ foto: e.target.value })} />
+                        <button type="button" className={`${kecil} text-panel-merah`} disabled={!boleh} onClick={() => setPilihan(i, (t.pilihan ?? []).filter((_, m) => m !== k))}>Hapus</button>
+                      </div>
                     </div>
                   );
                 })}
                 {boleh && (t.pilihan ?? []).length < MAKS_PILIHAN_BIO && (
-                  <button type="button" className="justify-self-start text-sm font-bold text-panel-utama underline" onClick={() => setPilihan(i, [...(t.pilihan ?? []), { judul: "", url: "https://" }])}>+ Tambah pilihan</button>
+                  <button type="button" className="justify-self-start text-sm font-bold text-panel-utama underline" onClick={() => setPilihan(i, [...(t.pilihan ?? []), { judul: "", ket: "", url: "https://", foto: "" }])}>+ Tambah pilihan</button>
                 )}
               </div>
             </div>

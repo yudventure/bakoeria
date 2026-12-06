@@ -4,7 +4,11 @@
  */
 export interface PilihanBio {
   judul: string;
+  /** Keterangan kecil di kartu, misalnya jenis tempat tidur. */
+  ket?: string;
   url: string;
+  /** Foto kartu (alamat lengkap atau jalur seperti /foto/....webp). Bila ada foto, pilihan tampil sebagai karosel kartu. */
+  foto?: string;
 }
 
 export interface TombolBio {
@@ -20,19 +24,26 @@ export interface TombolBio {
 export const MAKS_TOMBOL_BIO = 6;
 export const MAKS_PILIHAN_BIO = 8;
 
-/** Permintaan pemilik, Desember 2026: satu tombol Airbnb dengan pilihan keempat cottage. */
+/** Foto kamar tidur dari galeri Menginap: cottage Double (queen bed) dan Single (dua single bed). */
+const FOTO_QUEEN = "/foto/mwtaj2td-f081562c-640.webp";
+const FOTO_TWIN = "/foto/mwtre1kw-55039922-640.webp";
+
+/** Permintaan pemilik, Desember 2026: satu tombol Airbnb dengan pilihan keempat cottage, tampil sebagai karosel foto kamar. */
 export const TOMBOL_AIRBNB: TombolBio = {
   judul: "Book on Airbnb",
   ket: "Choose your cottage",
   url: "https://www.airbnb.com/users/show/718043357",
   aktif: true,
   pilihan: [
-    { judul: "Ironwood Dive Cottage, Queen Bed", url: "https://www.airbnb.com/rooms/1834039298168300916?adults=2" },
-    { judul: "Beachside Ironwood Cottage, Queen Bed", url: "https://www.airbnb.com/rooms/1834067939172056830?adults=2" },
-    { judul: "Ironwood Dive Cottage, Twin Beds", url: "https://www.airbnb.com/rooms/1834078835034197167?adults=2" },
-    { judul: "Beachside Ironwood Cottage, Twin Beds", url: "https://www.airbnb.com/rooms/1834084749718420038?adults=2" },
+    { judul: "Ironwood Dive Cottage", ket: "Queen bed, 2 guests", url: "https://www.airbnb.com/rooms/1834039298168300916?adults=2", foto: FOTO_QUEEN },
+    { judul: "Beachside Ironwood Cottage", ket: "Queen bed, 2 guests", url: "https://www.airbnb.com/rooms/1834067939172056830?adults=2", foto: FOTO_QUEEN },
+    { judul: "Ironwood Dive Cottage", ket: "Two single beds, 2 guests", url: "https://www.airbnb.com/rooms/1834078835034197167?adults=2", foto: FOTO_TWIN },
+    { judul: "Beachside Ironwood Cottage", ket: "Two single beds, 2 guests", url: "https://www.airbnb.com/rooms/1834084749718420038?adults=2", foto: FOTO_TWIN },
   ],
 };
+
+/** Foto kartu bawaan menurut listing Airbnb, untuk pilihan yang tersimpan sebelum ada kolom foto. */
+const BAWAAN_PILIHAN = new Map(TOMBOL_AIRBNB.pilihan!.map((p) => [p.url, p]));
 
 /** Permintaan pemilik, November 2026: cukup pesan lewat website, Booking.com, atau DAMPIER. */
 export const TOMBOL_BIO_BAWAAN: TombolBio[] = [
@@ -57,7 +68,16 @@ export function rapikanTombolBio(v: unknown): TombolBio[] {
       const o = (x ?? {}) as Record<string, unknown>;
       const pilihan = (Array.isArray(o.pilihan) ? o.pilihan : [])
         .slice(0, MAKS_PILIHAN_BIO)
-        .map((p) => { const q = (p ?? {}) as Record<string, unknown>; return { judul: teks(q.judul, 60), url: teks(q.url, 500) }; })
+        .map((p) => {
+          const q = (p ?? {}) as Record<string, unknown>;
+          const url = teks(q.url, 500);
+          const lama = BAWAAN_PILIHAN.get(url);
+          /* Pilihan Airbnb yang tersimpan sebelum ada foto dan keterangan memakai isi bawaan. */
+          const judul = typeof q.foto === "string" || !lama ? teks(q.judul, 60) : lama.judul;
+          const ket = typeof q.ket === "string" ? teks(q.ket, 80) : lama?.ket ?? "";
+          const foto = typeof q.foto === "string" ? teks(q.foto, 500) : lama?.foto ?? "";
+          return { judul, ket, url, foto };
+        })
         .filter((p) => p.judul || p.url);
       return { judul: teks(o.judul, 60), ket: teks(o.ket, 80), url: teks(o.url, 500), aktif: o.aktif !== false, ...(pilihan.length ? { pilihan } : {}) };
     })
