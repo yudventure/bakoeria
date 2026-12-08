@@ -16,6 +16,13 @@ test("ekspor menggabung malam yang bersambung", () => {
   assert.match(out, /DTSTART;VALUE=DATE:20261201\r\nDTEND;VALUE=DATE:20261205/);
 });
 
+test("tanggal tutup ditulis terpisah dari pesanan", () => {
+  const out = tulisIcal("Cottage 1", [{ mulai: "2026-12-08", selesai: "2027-01-01", tutup: true }, { mulai: "2026-12-20", selesai: "2026-12-22" }, { mulai: "2027-03-12", selesai: "2027-03-19" }]);
+  assert.equal((out.match(/BEGIN:VEVENT/g) ?? []).length, 3);
+  assert.match(out, /DTSTART;VALUE=DATE:20261208\r\nDTEND;VALUE=DATE:20270101\r\nSUMMARY:Ditutup/);
+  assert.match(out, /DTSTART;VALUE=DATE:20270312\r\nDTEND;VALUE=DATE:20270319\r\nSUMMARY:Dipesan/);
+});
+
 test("blokir Airbnb dibedakan dari pesanan", () => {
   assert.equal(blokirAirbnb("Airbnb (Not available)"), true);
   assert.equal(blokirAirbnb("Reserved"), false);
