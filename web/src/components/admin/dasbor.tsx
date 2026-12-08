@@ -6,6 +6,7 @@ import { api } from "./api";
 import { PenyediaData, useData } from "./data";
 import FormPesanan from "./form-pesanan";
 import LaciPesanan from "./laci-pesanan";
+import TibaVoucher from "./tiba-voucher";
 import { Ikon, Rangka } from "./rangka";
 import type { AkunSaya } from "./tipe";
 import { Bidang, masukan, Modal, PenyediaToast, Tombol, useToast } from "./ui";
@@ -112,6 +113,7 @@ function Isi() {
     <Rangka cari={kotakCari}>
       {LAYAR[layar]}
       <LaciPesanan />
+      <TibaVoucher />
       <FormPesanan />
       <GantiSandi />
     </Rangka>

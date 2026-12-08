@@ -31,20 +31,32 @@ function smtp() {
   return transport;
 }
 
-export async function kirimEmail(ke: string, subjek: string, teks: string, balasKe?: string, html?: string): Promise<boolean> {
+/**
+ * Gambar yang ditanam di email (misalnya QR e-voucher). Di SMTP gambar ikut di
+ * dalam email sebagai `cid:`, jadi tetap tampil tanpa sinyal dan walau gambar
+ * luar diblokir. Lewat Resend, `cid:` diganti alamat cadangan `url`, dan gambarnya
+ * ikut sebagai lampiran biasa.
+ */
+export interface GambarEmail { cid: string; nama: string; isi: Buffer; tipe: string; url: string }
+
+export async function kirimEmail(ke: string, subjek: string, teks: string, balasKe?: string, html?: string, gambar: GambarEmail[] = []): Promise<boolean> {
   const dari = pengirim();
   if (!ke || !dari) return false;
   try {
     if (process.env.SMTP_HOST?.trim() && process.env.SMTP_USER?.trim() && process.env.SMTP_PASS) {
-      await smtp().sendMail({ from: dari, to: ke, subject: subjek, text: teks, ...(html ? { html } : {}), ...(balasKe ? { replyTo: balasKe } : {}) });
+      await smtp().sendMail({
+        from: dari, to: ke, subject: subjek, text: teks, ...(html ? { html } : {}), ...(balasKe ? { replyTo: balasKe } : {}),
+        ...(gambar.length ? { attachments: gambar.map((g) => ({ filename: g.nama, content: g.isi, contentType: g.tipe, cid: g.cid })) } : {}),
+      });
       return true;
     }
     const kunci = process.env.RESEND_API_KEY?.trim();
     if (!kunci) return false;
+    const htmlResend = html ? gambar.reduce((h, g) => h.split(`cid:${g.cid}`).join(g.url), html) : html;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${kunci}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: dari, to: [ke], subject: subjek, text: teks, ...(html ? { html } : {}), ...(balasKe ? { reply_to: balasKe } : {}) }),
+      body: JSON.stringify({ from: dari, to: [ke], subject: subjek, text: teks, ...(htmlResend ? { html: htmlResend } : {}), ...(balasKe ? { reply_to: balasKe } : {}), ...(gambar.length ? { attachments: gambar.map((g) => ({ filename: g.nama, content: g.isi.toString("base64") })) } : {}) }),
       signal: AbortSignal.timeout(15000),
     });
     if (!r.ok) console.error("[email] Resend menjawab", r.status, await r.text().catch(() => ""));

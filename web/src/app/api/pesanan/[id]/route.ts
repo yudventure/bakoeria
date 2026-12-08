@@ -1,7 +1,10 @@
 import { bolehCatat } from "@/lib/peran";
 import { wajib } from "@/lib/server/akses";
 import { hapusBooking, riwayat, satuBooking, ubahBooking } from "@/lib/server/buku";
-import { kirimEmailTerkonfirmasi } from "@/lib/server/kabar-pesanan";
+import { asalSitus, kirimEmailTerkonfirmasi, tautanPesanan, tautanVoucher } from "@/lib/server/kabar-pesanan";
+import { buktiPesanan, hapusBuktiPesanan } from "@/lib/server/bukti-bayar";
+import { lihatRupiah } from "@/lib/peran";
+import { bacaKiriman } from "@/lib/server/voucher";
 import { konfigMidtrans } from "@/lib/server/midtrans";
 import { bacaBooking, badan, gagal, jawabBentrok, ok, sensor, tanpaDb } from "@/lib/server/rute";
 
@@ -15,7 +18,9 @@ export async function GET(_req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const p = await satuBooking(id);
   if (!p) return gagal("Pesanan tidak ditemukan.", 404);
-  return ok({ pesanan: sensor(p, a.peran), riwayat: await riwayat(id) });
+  const asal = await asalSitus();
+  const voucher = { kiriman: await bacaKiriman(id), tautan: ["CONFIRMED", "CHECKED_IN", "CHECKED_OUT"].includes(p.status) ? (await tautanVoucher(id, p.code, asal)).voucher : "", invoice: lihatRupiah(a.peran) ? (await tautanPesanan(id, p.code, asal, true)).invoice : "" };
+  return ok({ pesanan: sensor(p, a.peran), riwayat: await riwayat(id), bukti: lihatRupiah(a.peran) ? await buktiPesanan(id) : {}, voucher });
 }
 
 export async function PATCH(req: Request, ctx: Ctx) {
@@ -48,5 +53,6 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   if (t) return t;
   const { id } = await ctx.params;
   await hapusBooking(id, a.nama);
+  await hapusBuktiPesanan(id).catch(() => undefined);
   return ok({ dihapus: true });
 }

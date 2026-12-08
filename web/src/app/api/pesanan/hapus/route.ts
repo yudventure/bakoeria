@@ -2,6 +2,7 @@ import { hariIniWit } from "@/lib/booking";
 import { kueri } from "@/lib/db";
 import { wajib } from "@/lib/server/akses";
 import { hapusBanyakBooking } from "@/lib/server/buku";
+import { hapusBuktiPesanan } from "@/lib/server/bukti-bayar";
 import { badan, gagal, ok, tanpaDb } from "@/lib/server/rute";
 
 const MAKS = 200;
@@ -34,5 +35,6 @@ export async function POST(req: Request) {
     else hapus.push(b.id);
   }
   const jumlah = await hapusBanyakBooking(hapus, a.nama);
+  for (const id of hapus) await hapusBuktiPesanan(id).catch(() => undefined);
   return ok({ dihapus: jumlah, dilewati });
 }

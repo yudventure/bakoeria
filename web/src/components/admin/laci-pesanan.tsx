@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { hariIniWit, jumlahMalam, LABEL_CHANNEL, LABEL_KIND, LABEL_METHOD, LABEL_STATUS, rupiah, sisaTagihan, tglPanjang, type PaymentKind, type PaymentMethod, type Status } from "@/lib/booking";
 import { nomorWa } from "@/lib/konten";
 import { bolehCatat, lihatRupiah } from "@/lib/peran";
-import { api } from "./api";
+import { api, GalatApi } from "./api";
 import { useData } from "./data";
 import { WARNA_STATUS } from "./gaya";
 import type { Pesanan } from "./tipe";
@@ -45,6 +45,12 @@ export default function LaciPesanan() {
   const toast = useToast();
   const p = pesanan.find((x) => x.id === pesananTerbuka) ?? null;
   const [riwayat, setRiwayat] = useState<Riwayat[]>([]);
+  const [bukti, setBukti] = useState<Record<string, { nama: string; tipe: string }>>({});
+  const [voucher, setVoucher] = useState<InfoVoucher | null>(null);
+  const [berkas, setBerkas] = useState<File | null>(null);
+  const [kirimEmail, setKirimEmail] = useState(true);
+  const [konfirmasi, setKonfirmasi] = useState(true);
+  const [kirimSibuk, setKirimSibuk] = useState(false);
   const [bayar, setBayar] = useState({ amount: "", kind: "DEPOSIT" as PaymentKind, method: "TRANSFER" as PaymentMethod, paidAt: hariIniWit(), reference: "" });
   const [formBayar, setFormBayar] = useState(false);
   const [sibuk, setSibuk] = useState(false);
@@ -54,15 +60,21 @@ export default function LaciPesanan() {
   const [versi, setVersi] = useState(0);
   useEffect(() => {
     if (!pesananTerbuka) return;
-    api<{ pesanan: Pesanan; riwayat: Riwayat[] }>(`/api/pesanan/${pesananTerbuka}`)
+    api<{ pesanan: Pesanan; riwayat: Riwayat[]; bukti?: Record<string, { nama: string; tipe: string }>; voucher?: InfoVoucher }>(`/api/pesanan/${pesananTerbuka}`)
       .then((r) => {
         setRiwayat(r.riwayat);
+        setBukti(r.bukti ?? {});
+        setVoucher(r.voucher ?? null);
         ganti(r.pesanan);
       })
       .catch(() => setRiwayat([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pesananTerbuka, versi]);
-  useEffect(() => setFormBayar(false), [pesananTerbuka]);
+  useEffect(() => {
+    setFormBayar(false);
+    setVoucher(null);
+    setBukti({});
+  }, [pesananTerbuka]);
   /** Setelah tiap perubahan, muat ulang supaya riwayat ikut terbaru. */
   const segarkan = (p: Pesanan) => {
     ganti(p);
@@ -97,18 +109,60 @@ export default function LaciPesanan() {
     }
   }
 
+  /** Buka formulir pembayaran terisi sisa tagihan, untuk konfirmasi pembayaran transfer. */
+  function bukaKonfirmasi() {
+    const sisa = sisaTagihan(p!.totalAmount, p!.payments).sisa ?? 0;
+    setBayar({ amount: sisa > 0 ? String(sisa) : "", kind: tagihanAwal(p!) ? "BALANCE" : "DEPOSIT", method: "TRANSFER", paidAt: hariIniWit(), reference: "" });
+    setBerkas(null);
+    setKirimEmail(Boolean(p!.guest?.email));
+    setKonfirmasi(true);
+    setFormBayar(true);
+  }
+
   async function simpanBayar() {
     setSibuk(true);
     try {
-      const r = await api<{ pesanan: Pesanan }>(`/api/pesanan/${p!.id}/bayar`, { body: { ...bayar, amount: Number(bayar.amount) } });
+      const fd = new FormData();
+      fd.set("amount", String(Number(bayar.amount)));
+      fd.set("kind", bayar.kind);
+      fd.set("method", bayar.method);
+      fd.set("paidAt", bayar.paidAt);
+      fd.set("reference", bayar.reference);
+      fd.set("kirimEmail", bisaKirim && kirimEmail ? "1" : "0");
+      fd.set("konfirmasi", ["TENTATIVE", "CONFLICT"].includes(p!.status) && konfirmasi ? "1" : "0");
+      if (berkas) fd.set("berkas", berkas, berkas.name);
+      const res = await fetch(`/api/pesanan/${p!.id}/bayar`, { method: "POST", body: fd, cache: "no-store" });
+      const r = (await res.json().catch(() => ({}))) as { pesanan?: Pesanan; email?: { ok: boolean; ke: string } | null; galatBukti?: string; galatKonfirmasi?: string; galat?: string };
+      if (!res.ok || !r.pesanan) throw new GalatApi(r.galat ?? `Permintaan gagal (${res.status}).`, res.status, r);
       segarkan(r.pesanan);
       setFormBayar(false);
+      setBerkas(null);
       setBayar((b) => ({ ...b, amount: "", reference: "" }));
-      toast("Pembayaran tercatat");
+      const kabar = [
+        "Pembayaran tercatat",
+        r.email ? (r.email.ok ? `receipt dan e-voucher terkirim ke ${r.email.ke}` : `email ke ${r.email.ke || "tamu"} gagal terkirim`) : "",
+      ].filter(Boolean).join(", ");
+      toast(kabar + ".", r.email && !r.email.ok ? "galat" : undefined);
+      if (r.galatBukti) toast(r.galatBukti, "galat");
+      if (r.galatKonfirmasi) toast(r.galatKonfirmasi, "galat");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Gagal", "galat");
     } finally {
       setSibuk(false);
+    }
+  }
+
+  async function kirimVoucher() {
+    setKirimSibuk(true);
+    try {
+      const r = await api<{ ke: string; kiriman: Kiriman[] }>(`/api/pesanan/${p!.id}/voucher`, { body: {} });
+      setVoucher((v) => (v ? { ...v, kiriman: r.kiriman } : v));
+      toast(`Receipt dan e-voucher terkirim ke ${r.ke}`);
+    } catch (e) {
+      if (e instanceof GalatApi && Array.isArray(e.data.kiriman)) setVoucher((v) => (v ? { ...v, kiriman: e.data.kiriman as Kiriman[] } : v));
+      toast(e instanceof Error ? e.message : "Gagal", "galat");
+    } finally {
+      setKirimSibuk(false);
     }
   }
 
@@ -139,6 +193,10 @@ export default function LaciPesanan() {
   const tagihan = sisaTagihan(p.totalAmount, p.payments);
   const wa = p.guest?.phone ? nomorWa(p.guest.phone) : "";
   const iCal = p.source === "ICAL";
+  /** Receipt dan e-voucher hanya untuk pesanan yang terkonfirmasi (atau yang dikonfirmasi bersama pembayaran ini). */
+  const akanTerkonfirmasi = ["CONFIRMED", "CHECKED_IN"].includes(p.status) || (["TENTATIVE", "CONFLICT"].includes(p.status) && konfirmasi);
+  const bisaKirim = Boolean(p.guest?.email) && akanTerkonfirmasi;
+  const kirimTerakhir = voucher?.kiriman[0];
 
   return (
     <Rak tutup={() => bukaPesanan(null)}>
@@ -164,7 +222,10 @@ export default function LaciPesanan() {
         )}
         {catat && (
           <div className="mt-4 flex flex-wrap gap-2">
-            {lanjut && <Tombol kecil disabled={sibuk} onClick={() => ubahStatus(lanjut.ke)}>{lanjut.label}</Tombol>}
+            {rp && ["TENTATIVE", "CONFIRMED", "CONFLICT"].includes(p.status) && !iCal && (tagihan.sisa ?? 0) > 0 && (
+              <Tombol kecil disabled={sibuk} onClick={bukaKonfirmasi}>Konfirmasi pembayaran</Tombol>
+            )}
+            {lanjut && <Tombol kecil varian={rp && ["TENTATIVE", "CONFIRMED", "CONFLICT"].includes(p.status) && !iCal && (tagihan.sisa ?? 0) > 0 ? "garis" : "utama"} disabled={sibuk} onClick={() => ubahStatus(lanjut.ke)}>{lanjut.label}</Tombol>}
             <Tombol kecil varian="garis" onClick={() => bukaForm(p)}>Ubah</Tombol>
             {!["CANCELLED", "CHECKED_OUT"].includes(p.status) && <Tombol kecil varian="hantu" disabled={sibuk} onClick={() => ubahStatus("CANCELLED")}>Batalkan</Tombol>}
             {p.status === "CONFIRMED" && p.checkIn <= hariIniWit() && <Tombol kecil varian="hantu" onClick={() => ubahStatus("NO_SHOW")}>Tidak datang</Tombol>}
@@ -236,6 +297,22 @@ export default function LaciPesanan() {
                   </Bidang>
                 </div>
                 <Bidang label="Referensi"><input className={masukan} value={bayar.reference} onChange={(e) => setBayar({ ...bayar, reference: e.target.value })} placeholder="Nomor transfer atau catatan" /></Bidang>
+                <Bidang label="Bukti transfer" ket="Foto atau PDF, paling besar 8 MB. Hanya bisa dibuka tim yang melihat keuangan.">
+                  <input type="file" accept="image/*,application/pdf" aria-label="Bukti transfer" className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-panel-lembut file:px-4 file:py-2 file:font-bold" onChange={(e) => setBerkas(e.target.files?.[0] ?? null)} />
+                </Bidang>
+                {["TENTATIVE", "CONFLICT"].includes(p.status) && (
+                  <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" className="mt-0.5 size-4 accent-panel-utama" checked={konfirmasi} onChange={(e) => setKonfirmasi(e.target.checked)} />
+                    <span>Konfirmasi pesanan sekaligus</span>
+                  </label>
+                )}
+                <label className={cx("flex items-start gap-2 text-sm", !bisaKirim && "opacity-50")}>
+                  <input type="checkbox" className="mt-0.5 size-4 accent-panel-utama" disabled={!bisaKirim} checked={bisaKirim && kirimEmail} onChange={(e) => setKirimEmail(e.target.checked)} />
+                  <span>
+                    Kirim receipt dan e-voucher check-in ber-QR ke email tamu
+                    <span className="block text-xs text-panel-redup">{!p.guest?.email ? "Pesanan ini belum punya email tamu." : !akanTerkonfirmasi ? "Hanya untuk pesanan yang terkonfirmasi." : p.guest.email}</span>
+                  </span>
+                </label>
                 <div className="flex justify-end gap-2">
                   <Tombol kecil varian="garis" onClick={() => setFormBayar(false)}>Batal</Tombol>
                   <Tombol kecil disabled={sibuk || !bayar.amount} onClick={simpanBayar}>Simpan</Tombol>
@@ -249,6 +326,7 @@ export default function LaciPesanan() {
                     <span className="min-w-0">
                       <b className={x.kind === "REFUND" ? "text-panel-merah" : ""}>{LABEL_KIND[x.kind]}</b> <span className="text-panel-redup">· {LABEL_METHOD[x.method]} · {tglPanjang(x.paidAt)}</span>
                       {x.reference && <span className="block truncate text-xs text-panel-redup">{x.reference}</span>}
+                      {bukti[x.id] && <a className="text-xs font-bold text-panel-utama underline" href={`/api/pesanan/${p.id}/bukti?pid=${x.id}`} target="_blank" rel="noreferrer">Lihat bukti transfer</a>}
                     </span>
                     <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
                       <b className="angka">{x.kind === "REFUND" ? "−" : ""}{rupiah(x.amount)}</b>
@@ -260,6 +338,25 @@ export default function LaciPesanan() {
                 ))}
               </ul>
             )}
+          </div>
+        )}
+
+        {voucher && p.guest && ["CONFIRMED", "CHECKED_IN", "CHECKED_OUT"].includes(p.status) && (
+          <div className="rounded-2xl bg-panel-latar p-4 text-sm">
+            <Label>Receipt dan e-voucher</Label>
+            <p className={cx("mt-2", kirimTerakhir && !kirimTerakhir.ok && "text-panel-merah")}>
+              {kirimTerakhir
+                ? `${kirimTerakhir.ok ? "Terkirim" : "Gagal terkirim"} ke ${kirimTerakhir.ke}, ${new Date(kirimTerakhir.pada).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}${kirimTerakhir.oleh ? ` oleh ${kirimTerakhir.oleh}` : ""}.`
+                : "Belum dikirim ke tamu."}
+            </p>
+            <p className="mt-1 text-xs text-panel-redup">Tamu menunjukkan QR di e-voucher saat tiba. Pindai dengan kamera ponsel yang sudah masuk dashboard, lalu ketuk Tandai sudah tiba.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {catat && p.guest.email && p.status !== "CHECKED_OUT" && (
+                <Tombol kecil varian="garis" disabled={kirimSibuk} onClick={kirimVoucher}>{kirimSibuk ? "Mengirim…" : kirimTerakhir?.ok ? "Kirim ulang" : "Kirim sekarang"}</Tombol>
+              )}
+              {voucher.tautan && <a className="inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] font-bold text-panel-utama underline" href={voucher.tautan} target="_blank" rel="noreferrer">Lihat e-voucher</a>}
+              {voucher.invoice && <a className="inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] font-bold text-panel-utama underline" href={voucher.invoice} target="_blank" rel="noreferrer">Lihat receipt</a>}
+            </div>
           </div>
         )}
 
@@ -290,6 +387,11 @@ export default function LaciPesanan() {
     </Rak>
   );
 }
+
+interface Kiriman { pada: string; ke: string; ok: boolean; oleh: string | null }
+interface InfoVoucher { kiriman: Kiriman[]; tautan: string; invoice: string }
+/** Belum ada pembayaran sama sekali: pembayaran pertama sebesar sisa dianggap pelunasan. */
+const tagihanAwal = (p: Pesanan) => p.payments.length === 0;
 
 function Rak({ children, tutup }: { children: React.ReactNode; tutup: () => void }) {
   return (

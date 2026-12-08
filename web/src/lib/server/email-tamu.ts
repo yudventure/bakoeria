@@ -69,6 +69,7 @@ const T = {
     diterima: { label: "Booking request received", judul: (n: string) => `Thank you, ${n}`, sub: "We have received your booking request. Here are the details.", subjek: (k: string) => `Booking request ${k} received · Bakoeria Dive Resort`, langkah: (jam: number, online: boolean) => online ? `<b>Next step.</b> Pay online now to confirm your booking right away. We hold the cottage for ${jam} hours. You can also wait for our team, who will reply with a confirmation and payment details.` : `<b>Next step.</b> We hold the cottage for ${jam} hours. Our team will reply shortly with a confirmation and payment details.`, pratinjau: (k: string) => `Your booking request ${k} at Bakoeria Dive Resort` },
     lunas: { label: "Payment received", judul: "Your booking is confirmed", sub: (n: string) => `Thank you, ${n}. We have received your payment and your stay is confirmed. Your invoice is below.`, subjek: (k: string) => `Booking ${k} confirmed · Invoice · Bakoeria Dive Resort`, cetak: "View and print invoice", pratinjau: (k: string) => `Payment received, booking ${k} confirmed` },
     konfirmasi: { label: "Booking confirmed", judul: "See you in Raja Ampat", sub: (n: string) => `Good news, ${n}. Your booking is confirmed.`, subjek: (k: string) => `Booking ${k} confirmed · Bakoeria Dive Resort`, bayarNanti: "Our team will send the payment details on WhatsApp or email.", pratinjau: (k: string) => `Your booking ${k} is confirmed` },
+    voucher: { label: "E-voucher", judul: "Check-in e-voucher", tunjuk: "Show this QR code at reception when you arrive. Our team scans it and checks you in right away. It also works offline, so keep this email or save the voucher.", tamu: "Guest", lunas: "Fully paid", sisa: (j: string) => `Balance due at the resort ${j}`, cetak: "Open e-voucher", subjek: (k: string) => `Booking ${k} confirmed · Receipt and e-voucher · Bakoeria Dive Resort`, pratinjau: (k: string) => `Your receipt and check-in e-voucher for booking ${k}`, terima: "Payment receipt", sub: (n: string) => `Thank you, ${n}. We have received your payment and your stay is confirmed. Your receipt and check-in e-voucher are below.` },
     tiba: "<b>Getting here.</b> Fly to Sorong, then take the ferry to Waisai or our private speedboat. Send us your arrival time and we will arrange the pick-up.",
     inv: { judul: "Invoice", nomor: "Invoice no.", tanggal: "Date", untuk: "Billed to", status: "Status", lunas: "PAID", belum: "UNPAID", deskripsi: "Description", jumlah: "Amount", anak: (n: number) => `${n} child${n === 1 ? "" : "ren"} 5+ (50%, extra bed)`, fleks: (p: number) => `Flexible rate (+${p}%)`, kupon: (k: string) => `Coupon ${k}`, dibayar: "Paid", sisa: "Balance due", cara: "Payment method", idTr: "Transaction ID", cetak: "Print or save as PDF", catatan: "This invoice was issued electronically and is valid without a signature." },
   },
@@ -85,6 +86,7 @@ const T = {
     diterima: { label: "Permintaan pesanan diterima", judul: (n: string) => `Terima kasih, ${n}`, sub: "Permintaan pesanan Anda sudah kami terima. Berikut rinciannya.", subjek: (k: string) => `Permintaan pesanan ${k} diterima · Bakoeria Dive Resort`, langkah: (jam: number, online: boolean) => online ? `<b>Langkah berikutnya.</b> Bayar online sekarang supaya pesanan langsung terkonfirmasi. Cottage kami tahan ${jam} jam. Anda juga bisa menunggu tim kami membalas dengan konfirmasi dan cara pembayaran.` : `<b>Langkah berikutnya.</b> Cottage kami tahan ${jam} jam. Tim kami akan segera membalas dengan konfirmasi dan cara pembayaran.`, pratinjau: (k: string) => `Permintaan pesanan ${k} di Bakoeria Dive Resort` },
     lunas: { label: "Pembayaran diterima", judul: "Pesanan Anda terkonfirmasi", sub: (n: string) => `Terima kasih, ${n}. Pembayaran Anda sudah kami terima dan pesanan terkonfirmasi. Invoice ada di bawah.`, subjek: (k: string) => `Pesanan ${k} terkonfirmasi · Invoice · Bakoeria Dive Resort`, cetak: "Lihat dan cetak invoice", pratinjau: (k: string) => `Pembayaran diterima, pesanan ${k} terkonfirmasi` },
     konfirmasi: { label: "Pesanan terkonfirmasi", judul: "Sampai jumpa di Raja Ampat", sub: (n: string) => `Kabar baik, ${n}. Pesanan Anda sudah terkonfirmasi.`, subjek: (k: string) => `Pesanan ${k} terkonfirmasi · Bakoeria Dive Resort`, bayarNanti: "Tim kami akan mengirim cara pembayaran lewat WhatsApp atau email.", pratinjau: (k: string) => `Pesanan ${k} terkonfirmasi` },
+    voucher: { label: "E-voucher", judul: "E-voucher check-in", tunjuk: "Tunjukkan kode QR ini di resepsionis saat tiba. Tim kami memindainya dan check-in Anda langsung tercatat. Bisa dipakai tanpa sinyal, jadi simpan email ini atau unduh vouchernya.", tamu: "Tamu", lunas: "Sudah lunas", sisa: (j: string) => `Sisa dibayar di resort ${j}`, cetak: "Buka e-voucher", subjek: (k: string) => `Pesanan ${k} terkonfirmasi · Receipt dan e-voucher · Bakoeria Dive Resort`, pratinjau: (k: string) => `Receipt dan e-voucher check-in untuk pesanan ${k}`, terima: "Bukti pembayaran", sub: (n: string) => `Terima kasih, ${n}. Pembayaran Anda sudah kami terima dan pesanan terkonfirmasi. Receipt dan e-voucher check-in ada di bawah.` },
     tiba: "<b>Menuju ke sini.</b> Terbang ke Sorong, lalu naik feri ke Waisai atau speedboat privat kami. Kabari jam tiba Anda dan kami atur penjemputannya.",
     inv: { judul: "Invoice", nomor: "No. invoice", tanggal: "Tanggal", untuk: "Ditagihkan kepada", status: "Status", lunas: "LUNAS", belum: "BELUM DIBAYAR", deskripsi: "Keterangan", jumlah: "Jumlah", anak: (n: number) => `${n} anak 5+ (50%, extra bed)`, fleks: (p: number) => `Tarif Fleksibel (+${p}%)`, kupon: (k: string) => `Kupon ${k}`, dibayar: "Dibayar", sisa: "Sisa tagihan", cara: "Cara bayar", idTr: "ID transaksi", cetak: "Cetak atau simpan sebagai PDF", catatan: "Invoice ini diterbitkan secara elektronik dan sah tanpa tanda tangan." },
   },
@@ -216,4 +218,62 @@ export function halamanInvoice(d: DataEmail, bayar: Bayaran[]) {
   return kerangka({ asal: d.asal, en: d.en, pratinjau: `${t.judul} ${d.kode}`, isi, kontak: d.kontak })
     .replace("</head>", `<style>@media print{.cetak{display:none!important}body{background:#fff!important}}</style></head>`)
     .replace(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${WARNA.pasir};">`, `<div class="cetak" style="text-align:center;padding:16px 0 0;"><button onclick="window.print()" style="padding:12px 22px;border:0;border-radius:999px;background:${WARNA.malam};color:#fff;font:700 14px ${HURUF};cursor:pointer;">${esc(t.cetak)}</button></div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${WARNA.pasir};">`);
+}
+
+/**
+ * Kartu e-voucher check-in: kode QR, kode pesanan, nama, cottage, tanggal, dan
+ * sisa tagihan. `qr` adalah alamat gambar (cid: di email, data: atau SVG di halaman).
+ */
+export function blokVoucher(d: DataEmail, o: { qr: string; qrSvg?: string; sisa: number }) {
+  const t = teks(d.en);
+  const v = t.voucher;
+  const r = d.rincian;
+  const gambar = o.qrSvg
+    ? `<div style="width:220px;height:220px;margin:0 auto;">${o.qrSvg.replace("<svg ", '<svg width="220" height="220" ')}</div>`
+    : `<img src="${esc(o.qr)}" width="220" height="220" alt="QR ${esc(d.kode)}" style="display:block;margin:0 auto;border:0;width:220px;height:220px;">`;
+  const baris: [string, string][] = [
+    [v.tamu, d.nama],
+    [t.cottage, d.cottage],
+    [t.tanggal, `${tb(d.masuk, d.en)} ${d.en ? "to" : "sampai"} ${tb(d.keluar, d.en)}${r ? ` · ${t.malam(r.malam)}` : ""}`],
+    ...(r ? [[t.tamuL, t.tamu(r.dewasa, r.anak, r.balita)] as [string, string]] : []),
+  ];
+  return `
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0;border:2px dashed ${WARNA.busa};border-radius:20px;">
+            <tr><td align="center" style="padding:22px 18px 8px;">
+              <p style="margin:0 0 6px;font:700 11px/1.4 ${HURUF};letter-spacing:.14em;text-transform:uppercase;color:${WARNA.laut};">${esc(v.label)}</p>
+              <p style="margin:0 0 14px;font:400 24px/1.25 Georgia, serif;color:${WARNA.malam};">${esc(v.judul)}</p>
+              ${gambar}
+              <p style="margin:10px 0 0;font:700 22px/1.2 ${HURUF};letter-spacing:.12em;color:${WARNA.malam};">${esc(d.kode)}</p>
+              <p style="margin:8px 0 14px;"><span style="display:inline-block;padding:6px 14px;border-radius:999px;background:${o.sisa > 0 ? "#FFF4D6" : WARNA.hijauLembut};color:${o.sisa > 0 ? "#8A5A00" : WARNA.hijau};font:700 12px/1.2 ${HURUF};">${esc(o.sisa > 0 ? v.sisa(rupiah(o.sisa)) : v.lunas)}</span></p>
+            </td></tr>
+            <tr><td style="padding:0 14px 6px;">${ringkasan(baris)}</td></tr>
+            <tr><td style="padding:10px 18px 20px;font:13px/1.6 ${HURUF};color:${WARNA.teks2};text-align:center;">${esc(v.tunjuk)}</td></tr>
+          </table>`;
+}
+
+/** Receipt dan e-voucher check-in dalam satu email (tamu), setelah pembayaran dicatat. */
+export function emailReceiptVoucher(d: DataEmail, bayar: Bayaran[], o: { invoice: string; voucher: string; qr: string; sisa: number }) {
+  const t = teks(d.en);
+  const v = t.voucher;
+  const sapa = d.nama.split(" ")[0];
+  const isi = `${kepala(t.konfirmasi.label, t.lunas.judul, v.sub(sapa))}
+          ${blokVoucher(d, { qr: o.qr, sisa: o.sisa })}
+          ${deretTombol(`${tombol(o.voucher, v.cetak, WARNA.malam)}`)}
+          ${subjudul(v.terima)}
+          ${blokInvoice(d, bayar)}
+          ${kebijakan(d)}
+          ${tambahan(d, false)}
+          ${kotak(t.tiba)}
+          ${deretTombol(`${tombol(o.invoice, t.lunas.cetak, WARNA.laut)}${tombolWa(d)}`)}
+          ${salam(t.salam, t.tim)}`;
+  const teksPolos = [t.lunas.judul, v.sub(sapa), "", ...barisPesanan(d).map(([a, b]) => `${a} · ${b}`), ...bayar.map((b) => `${t.inv.dibayar} ${rupiah(b.jumlah)} · ${b.cara}${b.idTransaksi ? ` · ${b.idTransaksi}` : ""}`), o.sisa > 0 ? v.sisa(rupiah(o.sisa)) : v.lunas, "", v.tunjuk, `${v.cetak}\n${o.voucher}`, "", `${t.lunas.cetak}\n${o.invoice}`, "", `${t.salam}\n${t.tim}`].join("\n");
+  return { subjek: v.subjek(d.kode), html: kerangka({ asal: d.asal, en: d.en, pratinjau: v.pratinjau(d.kode), isi, kontak: d.kontak }), teks: teksPolos };
+}
+
+/** Halaman e-voucher yang bisa dicetak atau disimpan, dengan QR SVG di dalam halaman. */
+export function halamanVoucher(d: DataEmail, o: { qrSvg: string; sisa: number }) {
+  const v = teks(d.en).voucher;
+  return kerangka({ asal: d.asal, en: d.en, pratinjau: `${v.judul} ${d.kode}`, isi: blokVoucher(d, { qr: "", qrSvg: o.qrSvg, sisa: o.sisa }), kontak: d.kontak })
+    .replace("</head>", `<style>@media print{.cetak{display:none!important}body{background:#fff!important}}</style></head>`)
+    .replace(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${WARNA.pasir};">`, `<div class="cetak" style="text-align:center;padding:16px 0 0;"><button onclick="window.print()" style="padding:12px 22px;border:0;border-radius:999px;background:${WARNA.malam};color:#fff;font:700 14px ${HURUF};cursor:pointer;">${esc(teks(d.en).inv.cetak)}</button></div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${WARNA.pasir};">`);
 }
