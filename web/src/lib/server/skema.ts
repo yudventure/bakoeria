@@ -145,6 +145,23 @@ export const SKEMA: string[] = [
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     UNIQUE KEY coupons_code (code)
   ) ${T}`,
+  /* Reservasi kegiatan dan alat per hari: diving dan snorkeling, kayak, alat snorkeling, paddle board. */
+  `CREATE TABLE IF NOT EXISTS activity_reservations (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    kind VARCHAR(16) NOT NULL,
+    activity VARCHAR(16) NULL,
+    date DATE NOT NULL,
+    session VARCHAR(10) NOT NULL,
+    qty SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    booking_id VARCHAR(32) NULL,
+    guest_name VARCHAR(120) NULL,
+    notes VARCHAR(400) NULL,
+    created_by VARCHAR(120) NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    KEY activity_date (date, kind),
+    KEY activity_booking (booking_id),
+    CONSTRAINT activity_booking_fk FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL
+  ) ${T}`,
   `CREATE TABLE IF NOT EXISTS audit_log (
     id VARCHAR(32) NOT NULL PRIMARY KEY,
     entity VARCHAR(30) NOT NULL,

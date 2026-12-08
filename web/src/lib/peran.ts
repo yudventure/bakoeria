@@ -68,6 +68,8 @@ export const bolehLayar = (p: Peran, l: Layar) => layarUntuk(p).includes(l);
 export const lihatRupiah = (p: Peran) => ["developer", "pemilik", "manajer", "keuangan", "resepsionis"].includes(p);
 /** Mencatat dan mengubah pesanan. */
 export const bolehCatat = (p: Peran) => ["developer", "pemilik", "manajer", "resepsionis"].includes(p);
+/** Mencatat reservasi kegiatan dan alat (diving, snorkeling, kayak, paddle board). Dive center dan staf ikut, karena mereka yang memegang alatnya. */
+export const bolehReservasi = (p: Peran) => ["developer", "pemilik", "manajer", "resepsionis", "dive", "staf"].includes(p);
 /** Mengubah struktur organisasi dan job description. */
 export const bolehUbahStruktur = (p: Peran) => ["developer", "pemilik", "manajer"].includes(p);
 /** Mengatur akun dan pengaturan sistem. */

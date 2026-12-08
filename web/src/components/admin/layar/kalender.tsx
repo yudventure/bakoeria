@@ -6,6 +6,7 @@ import { bolehCatat, bolehLayar, lihatRupiah } from "@/lib/peran";
 import { api } from "../api";
 import { useData } from "../data";
 import { WARNA_CHANNEL, WARNA_STATUS } from "../gaya";
+import KalenderKegiatan from "../kalender-kegiatan";
 import type { Pesanan } from "../tipe";
 import { cx, Galat, Kartu, Kosong, Label, Memuat, Pil, Tombol, useToast } from "../ui";
 
@@ -313,6 +314,8 @@ export default function Kalender() {
           </Kartu>
         </aside>
       </div>
+
+      <KalenderKegiatan bulan={bulan} pilih={pilih} setPilih={setPilih} />
     </div>
   );
 }
