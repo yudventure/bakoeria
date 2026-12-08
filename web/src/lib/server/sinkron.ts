@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import net from "node:net";
 
-import { idBaru, jalankan, kueri } from "@/lib/db";
+import { databaseReady, denganKunci, idBaru, jalankan, kueri } from "@/lib/db";
 import { MENEMPATI, type Channel, type Status } from "@/lib/booking";
 import { bacaIcal, blokirAirbnb, tulisIcal } from "@/lib/ical";
 import { buatBooking, ubahBooking } from "./buku";
@@ -140,6 +140,36 @@ export async function tarikYangBasi(menit = 15) {
   const hasil = [];
   for (const f of feeds) hasil.push({ id: f.id, ...(await tarik(f.id)) });
   return hasil;
+}
+
+const KUNCI_SINKRON = "bakoeria_sinkron_ical";
+/** Jeda minimum antar percobaan sinkron otomatis di satu proses. */
+const JEDA_COBA_MS = 2 * 60 * 1000;
+let cobaTerakhir = 0;
+
+/**
+ * Sinkron otomatis tanpa perlu dashboard dibuka. Dipanggil penjaga di
+ * instrumentation.ts dan setiap kali OTA atau DAMPIER membaca kalender keluar,
+ * jadi pesanan baru dari satu OTA ikut menutup kamar di OTA lain walau tidak
+ * ada yang masuk ke dashboard. Hanya satu proses yang menarik sekaligus
+ * (GET_LOCK), dan hanya sambungan yang lebih basi dari `menit`.
+ */
+export async function sinkronOtomatis(menit = 15) {
+  if (!databaseReady()) return null;
+  const kini = Date.now();
+  if (kini - cobaTerakhir < JEDA_COBA_MS) return null;
+  cobaTerakhir = kini;
+  try {
+    return await denganKunci(KUNCI_SINKRON, () => tarikYangBasi(menit));
+  } catch (e) {
+    console.error("[sinkron]", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+/** Tarik dari dashboard, di bawah kunci yang sama dengan sinkron otomatis. */
+export async function tarikYangBasiBerkunci(menit = 15) {
+  return (await denganKunci(KUNCI_SINKRON, () => tarikYangBasi(menit))) ?? [];
 }
 
 /** Kalender keluar. Tidak memuat pesanan yang datang dari sambungan itu sendiri. */
