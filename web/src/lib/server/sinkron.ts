@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import net from "node:net";
 
-import { idBaru, jalankan, kueri } from "@/lib/db";
+import { databaseReady, denganKunci, idBaru, jalankan, kueri } from "@/lib/db";
 import { MENEMPATI, type Channel, type Status } from "@/lib/booking";
 import { bacaIcal, blokirAirbnb, tulisIcal } from "@/lib/ical";
 import { buatBooking, ubahBooking } from "./buku";
@@ -142,14 +142,44 @@ export async function tarikYangBasi(menit = 15) {
   return hasil;
 }
 
+const KUNCI_SINKRON = "bakoeria_sinkron_ical";
+/** Jeda minimum antar percobaan sinkron otomatis di satu proses. */
+const JEDA_COBA_MS = 2 * 60 * 1000;
+let cobaTerakhir = 0;
+
+/**
+ * Sinkron otomatis tanpa perlu dashboard dibuka. Dipanggil penjaga di
+ * instrumentation.ts dan setiap kali OTA atau DAMPIER membaca kalender keluar,
+ * jadi pesanan baru dari satu OTA ikut menutup kamar di OTA lain walau tidak
+ * ada yang masuk ke dashboard. Hanya satu proses yang menarik sekaligus
+ * (GET_LOCK), dan hanya sambungan yang lebih basi dari `menit`.
+ */
+export async function sinkronOtomatis(menit = 15) {
+  if (!databaseReady()) return null;
+  const kini = Date.now();
+  if (kini - cobaTerakhir < JEDA_COBA_MS) return null;
+  cobaTerakhir = kini;
+  try {
+    return await denganKunci(KUNCI_SINKRON, () => tarikYangBasi(menit));
+  } catch (e) {
+    console.error("[sinkron]", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+/** Tarik dari dashboard, di bawah kunci yang sama dengan sinkron otomatis. */
+export async function tarikYangBasiBerkunci(menit = 15) {
+  return (await denganKunci(KUNCI_SINKRON, () => tarikYangBasi(menit))) ?? [];
+}
+
 /** Kalender keluar. Tidak memuat pesanan yang datang dari sambungan itu sendiri. */
 export async function kalenderKeluar(token: string): Promise<string | null> {
   const feed = (await kueri("SELECT f.id, f.room_id, f.is_active, r.name AS room_name FROM ical_feeds f JOIN rooms r ON r.id = f.room_id WHERE f.export_token = ?", [token]))[0];
   if (!feed || !feed.is_active) return null;
   const sejak = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
-  const rows = await kueri<{ check_in: string; check_out: string }>(
-    "SELECT check_in, check_out FROM bookings WHERE room_id = ? AND status IN (?) AND check_out >= ? AND (external_uid IS NULL OR external_uid NOT LIKE ?)",
+  const rows = await kueri<{ check_in: string; check_out: string; status: string }>(
+    "SELECT check_in, check_out, status FROM bookings WHERE room_id = ? AND status IN (?) AND check_out >= ? AND (external_uid IS NULL OR external_uid NOT LIKE ?)",
     [String(feed.room_id), MENEMPATI, sejak, `${feed.id}:%`],
   );
-  return tulisIcal(`${feed.room_name} - Bakoeria`, rows.map((r) => ({ mulai: String(r.check_in).slice(0, 10), selesai: String(r.check_out).slice(0, 10) })));
+  return tulisIcal(`${feed.room_name} - Bakoeria`, rows.map((r) => ({ mulai: String(r.check_in).slice(0, 10), selesai: String(r.check_out).slice(0, 10), tutup: r.status === "BLOCKED" })));
 }
