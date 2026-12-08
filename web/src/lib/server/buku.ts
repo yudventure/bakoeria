@@ -143,10 +143,12 @@ export async function bookingDalam(dari: string, sampai: string): Promise<Pesana
   return bentuk(await kueri(`${PILIH} WHERE b.check_in < ? AND b.check_out > ? ORDER BY b.check_in`, [sampai, dari]));
 }
 
-export async function cariBooking(opsi: { q?: string; status?: Status | ""; dari?: string; sampai?: string; ambil?: number }): Promise<Pesanan[]> {
+export async function cariBooking(opsi: { q?: string; status?: Status | ""; dari?: string; sampai?: string; ambil?: number; tanpaTutup?: boolean }): Promise<Pesanan[]> {
   const syarat: string[] = [];
   const nilai: Nilai[] = [];
   if (opsi.status) (syarat.push("b.status = ?"), nilai.push(opsi.status));
+  // Kamar ditutup (tutup manual dan blokir dari kalender OTA) bukan pesanan tamu.
+  else if (opsi.tanpaTutup) syarat.push("b.status <> 'BLOCKED'");
   if (opsi.dari) (syarat.push("b.check_out > ?"), nilai.push(opsi.dari));
   if (opsi.sampai) (syarat.push("b.check_in < ?"), nilai.push(opsi.sampai));
   const q = opsi.q?.trim();
@@ -355,6 +357,18 @@ export async function hapusBooking(id: string, aktor: string | null) {
   await transaksi(async (k) => {
     await jalankan("DELETE FROM bookings WHERE id = ?", [id], k);
     await catatAudit(k, id, "hapus", aktor, null);
+  });
+}
+
+/** Menghapus banyak pesanan sekaligus dalam satu transaksi. Pembayarannya ikut terhapus (ON DELETE CASCADE). */
+export async function hapusBanyakBooking(ids: string[], aktor: string | null) {
+  if (!ids.length) return 0;
+  return transaksi(async (k) => {
+    for (const id of ids) {
+      await jalankan("DELETE FROM bookings WHERE id = ?", [id], k);
+      await catatAudit(k, id, "hapus", aktor, { massal: true });
+    }
+    return ids.length;
   });
 }
 

@@ -7,7 +7,7 @@ import { api } from "../api";
 import { useData } from "../data";
 import { WARNA_STATUS } from "../gaya";
 import type { Pesanan } from "../tipe";
-import { Galat, Kartu, Kosong, masukan, Memuat, Pil, Tombol } from "../ui";
+import { Galat, Kartu, Kosong, masukan, Memuat, Pil, Tombol, useToast } from "../ui";
 
 export function unduhCsv(nama: string, baris: (string | number | null)[][]) {
   const isi = baris.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
@@ -20,7 +20,12 @@ export function unduhCsv(nama: string, baris: (string | number | null)[][]) {
 }
 
 export default function DaftarPesanan({ cariAwal }: { cariAwal: string }) {
-  const { akun, bukaPesanan, bukaForm, pesanan: semua } = useData();
+  const { akun, bukaPesanan, bukaForm, pesanan: semua, muat } = useData();
+  const toast = useToast();
+  const bolehHapus = ["developer", "pemilik", "manajer"].includes(akun.peran);
+  const [pilih, setPilih] = useState<Set<string>>(new Set());
+  const [sibuk, setSibuk] = useState(false);
+  const [ulang, setUlang] = useState(0);
   const [q, setQ] = useState(cariAwal);
   const [status, setStatus] = useState<Status | "">("");
   const [hasil, setHasil] = useState<Pesanan[] | null>(null);
@@ -41,7 +46,44 @@ export default function DaftarPesanan({ cariAwal }: { cariAwal: string }) {
         .catch((e) => setGalat(e.message));
     }, 250);
     return () => clearTimeout(t);
-  }, [q, status, semua]);
+  }, [q, status, semua, ulang]);
+  // Pilihan hanya untuk baris yang sedang tampil.
+  useEffect(() => {
+    if (!hasil) return;
+    const ada = new Set(hasil.map((p) => p.id));
+    setPilih((s) => (s.size && [...s].some((id) => !ada.has(id)) ? new Set([...s].filter((id) => ada.has(id))) : s));
+  }, [hasil]);
+
+  const ubahPilih = (id: string) =>
+    setPilih((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const semuaDipilih = !!hasil?.length && hasil.every((p) => pilih.has(p.id));
+  // Hasil sinkron kalender yang batal: tanpa nama tamu, sudah tidak ada di kalender OTA.
+  const sinkronBatal = (hasil ?? []).filter((p) => p.source === "ICAL" && p.status === "CANCELLED");
+
+  async function hapusTerpilih() {
+    const n = pilih.size;
+    if (!n) return;
+    const dibayar = (hasil ?? []).filter((p) => pilih.has(p.id) && p.payments.length).length;
+    const pesan = `Hapus ${n} pesanan untuk selamanya?${dibayar ? `\n\n${dibayar} di antaranya punya catatan pembayaran, dan catatan itu ikut terhapus.` : ""}\n\nUntuk pembatalan biasa, pakai status Batal.`;
+    if (!window.confirm(pesan)) return;
+    setSibuk(true);
+    try {
+      const r = await api<{ dihapus: number; dilewati: string[] }>("/api/pesanan/hapus", { body: { ids: [...pilih] } });
+      setPilih(new Set());
+      setUlang((x) => x + 1);
+      await muat();
+      toast(r.dilewati.length ? `${r.dihapus} pesanan dihapus. ${r.dilewati.length} dilewati karena masih ada di kalender OTA.` : `${r.dihapus} pesanan dihapus`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal", "galat");
+    } finally {
+      setSibuk(false);
+    }
+  }
 
   function ekspor() {
     if (!hasil) return;
@@ -67,9 +109,27 @@ export default function DaftarPesanan({ cariAwal }: { cariAwal: string }) {
         <input className={masukan} placeholder="Cari nama tamu, telepon, kode, atau catatan" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari pesanan" />
         <select className={masukan} value={status} onChange={(e) => setStatus(e.target.value as Status | "")} aria-label="Saring status">
           <option value="">Semua status</option>
-          {STATUS.map((s) => <option key={s} value={s}>{LABEL_STATUS[s]}</option>)}
+          {STATUS.filter((s) => s !== "BLOCKED").map((s) => <option key={s} value={s}>{LABEL_STATUS[s]}</option>)}
         </select>
       </div>
+      {bolehHapus && hasil && hasil.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          {pilih.size > 0 ? (
+            <>
+              <span className="font-bold">{pilih.size} dipilih</span>
+              <Tombol kecil varian="bahaya" onClick={hapusTerpilih} disabled={sibuk}>{sibuk ? "Menghapus…" : `Hapus ${pilih.size} pesanan`}</Tombol>
+              <Tombol kecil varian="hantu" onClick={() => setPilih(new Set())} disabled={sibuk}>Batal pilih</Tombol>
+            </>
+          ) : (
+            <span className="text-panel-redup">Centang pesanan uji coba atau hasil sinkron yang keliru untuk dihapus sekaligus.</span>
+          )}
+          {sinkronBatal.length > 0 && (
+            <Tombol kecil varian="garis" onClick={() => setPilih(new Set(sinkronBatal.map((p) => p.id)))} disabled={sibuk}>
+              Pilih {sinkronBatal.length} sinkron yang batal
+            </Tombol>
+          )}
+        </div>
+      )}
       {galat ? (
         <Galat pesan={galat} />
       ) : !hasil ? (
@@ -82,6 +142,11 @@ export default function DaftarPesanan({ cariAwal }: { cariAwal: string }) {
             <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-panel-garis text-left text-[11px] font-bold uppercase tracking-[0.12em] text-panel-redup">
+                  {bolehHapus && (
+                    <th className="w-10 pl-5 py-3">
+                      <input type="checkbox" className="size-4 accent-panel-utama" checked={semuaDipilih} onChange={() => setPilih(semuaDipilih ? new Set() : new Set(hasil.map((p) => p.id)))} aria-label="Pilih semua pesanan yang tampil" />
+                    </th>
+                  )}
                   <th className="px-5 py-3">Tamu</th>
                   <th className="px-3 py-3">Kamar</th>
                   <th className="px-3 py-3">Tanggal</th>
@@ -94,9 +159,14 @@ export default function DaftarPesanan({ cariAwal }: { cariAwal: string }) {
                 {hasil.map((p) => {
                   const t = sisaTagihan(p.totalAmount, p.payments);
                   return (
-                    <tr key={p.id} onClick={() => bukaPesanan(p.id)} className="cursor-pointer border-b border-panel-garis/70 last:border-0 hover:bg-panel-latar">
+                    <tr key={p.id} onClick={() => bukaPesanan(p.id)} className={`cursor-pointer border-b border-panel-garis/70 last:border-0 hover:bg-panel-latar ${pilih.has(p.id) ? "bg-panel-lembut" : ""}`}>
+                      {bolehHapus && (
+                        <td className="w-10 pl-5 py-3" onClick={(e) => e.stopPropagation()}>
+                          <input type="checkbox" className="size-4 accent-panel-utama" checked={pilih.has(p.id)} onChange={() => ubahPilih(p.id)} aria-label={`Pilih ${p.code}`} />
+                        </td>
+                      )}
                       <td className="px-5 py-3">
-                        <button className="text-left font-bold hover:underline" onClick={() => bukaPesanan(p.id)}>{p.guest?.name ?? (p.status === "BLOCKED" ? "Kamar ditutup" : "Tanpa nama")}</button>
+                        <button className="text-left font-bold hover:underline" onClick={() => bukaPesanan(p.id)}>{p.guest?.name ?? (p.source === "ICAL" ? "Dari kalender OTA" : "Tanpa nama")}</button>
                         <span className="angka block text-xs text-panel-redup">{p.code}</span>
                       </td>
                       <td className="px-3 py-3">{p.roomName}</td>
@@ -117,7 +187,7 @@ export default function DaftarPesanan({ cariAwal }: { cariAwal: string }) {
           </div>
         </Kartu>
       )}
-      <p className="text-xs text-panel-redup">Menampilkan sampai 200 pesanan terbaru yang cocok.</p>
+      <p className="text-xs text-panel-redup">Menampilkan sampai 200 pesanan terbaru yang cocok. Kamar yang ditutup tidak masuk daftar ini, lihat di Kalender.</p>
     </div>
   );
 }

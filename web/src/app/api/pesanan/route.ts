@@ -17,6 +17,7 @@ export async function GET(req: Request) {
     status: status && STATUS.includes(status) ? status : "",
     dari: u.get("dari") ?? undefined,
     sampai: u.get("sampai") ?? undefined,
+    tanpaTutup: true,
   });
   return ok({ pesanan: hasil.map((p) => sensor(p, a.peran)) });
 }
