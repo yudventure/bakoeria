@@ -67,25 +67,32 @@ export function blokirAirbnb(ringkasan: string): boolean {
 const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
 const tglIcal = (s: string) => s.replace(/-/g, "");
 
-/** Kalender keluar. Malam-malam yang bersambung digabung; tanpa data tamu. */
-export function tulisIcal(nama: string, rentang: { mulai: string; selesai: string }[], domain = "bakoeria"): string {
-  const urut = [...rentang].sort((a, b) => a.mulai.localeCompare(b.mulai));
-  const gabung: { mulai: string; selesai: string }[] = [];
+/**
+ * Kalender keluar. Malam-malam yang bersambung digabung; tanpa data tamu.
+ * Tanggal tutup (`tutup`) ditulis "Ditutup" dan pesanan tamu "Dipesan",
+ * masing-masing digabung sendiri, supaya DAMPIER tidak menghitung tanggal
+ * tutup sebagai tamu. Booking.com dan Airbnb menutup keduanya sama saja.
+ */
+export function tulisIcal(nama: string, rentang: { mulai: string; selesai: string; tutup?: boolean }[], domain = "bakoeria"): string {
+  const urut = [...rentang].sort((a, b) => Number(!!a.tutup) - Number(!!b.tutup) || a.mulai.localeCompare(b.mulai));
+  const gabung: { mulai: string; selesai: string; tutup: boolean }[] = [];
   for (const r of urut) {
     const akhir = gabung[gabung.length - 1];
-    if (akhir && r.mulai <= akhir.selesai) akhir.selesai = r.selesai > akhir.selesai ? r.selesai : akhir.selesai;
-    else gabung.push({ ...r });
+    const tutup = !!r.tutup;
+    if (akhir && akhir.tutup === tutup && r.mulai <= akhir.selesai) akhir.selesai = r.selesai > akhir.selesai ? r.selesai : akhir.selesai;
+    else gabung.push({ mulai: r.mulai, selesai: r.selesai, tutup });
   }
+  gabung.sort((a, b) => a.mulai.localeCompare(b.mulai));
   const sekarang = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
   const baris = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Bakoeria Dive Resort//Kalender//ID", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${esc(nama)}`];
   for (const g of gabung) {
     baris.push(
       "BEGIN:VEVENT",
-      `UID:${g.mulai}-${g.selesai}@${domain}`,
+      `UID:${g.mulai}-${g.selesai}${g.tutup ? "-tutup" : ""}@${domain}`,
       `DTSTAMP:${sekarang}`,
       `DTSTART;VALUE=DATE:${tglIcal(g.mulai)}`,
       `DTEND;VALUE=DATE:${tglIcal(g.selesai)}`,
-      "SUMMARY:Tidak tersedia",
+      g.tutup ? "SUMMARY:Ditutup" : "SUMMARY:Dipesan",
       "TRANSP:OPAQUE",
       "END:VEVENT",
     );

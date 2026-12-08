@@ -218,6 +218,27 @@ export async function transaksi<T>(kerja: (k: mysql.PoolConnection) => Promise<T
   }
 }
 
+/**
+ * Menjalankan `kerja` hanya kalau kunci bernama `nama` bebas di MySQL
+ * (GET_LOCK), supaya pekerjaan latar tidak jalan bersamaan di dua proses
+ * Node yang dibuka Hostinger. Kunci terikat ke satu koneksi, jadi koneksinya
+ * dipegang sampai selesai. Mengembalikan null kalau kunci sedang dipegang.
+ */
+export async function denganKunci<T>(nama: string, kerja: () => Promise<T>): Promise<T | null> {
+  const k = await (await pool()).getConnection();
+  try {
+    const [baris] = await k.query("SELECT GET_LOCK(?, 0) AS dapat", [nama]);
+    if (Number((baris as { dapat: unknown }[])[0]?.dapat) !== 1) return null;
+    try {
+      return await kerja();
+    } finally {
+      await k.query("SELECT RELEASE_LOCK(?)", [nama]).catch(() => {});
+    }
+  } finally {
+    k.release();
+  }
+}
+
 /** Id acak 24 karakter, aman di URL. */
 export const idBaru = () => randomBytes(12).toString("hex");
 
