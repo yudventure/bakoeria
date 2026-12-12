@@ -22,6 +22,14 @@ export const LABEL_STATUS: Record<Status, string> = {
   CONFLICT: "Bentrok",
   BLOCKED: "Ditutup",
 };
+/**
+ * Kamar ditutup, bukan pesanan tamu: tutup manual (sumber Tutup kamar) dan
+ * tanggal yang ditutup host di kalender OTA (catatan "Ditutup di ...").
+ * Tampil di Kalender saja, tidak di daftar Pesanan, dan tidak pernah "Batal".
+ */
+export const adalahTutup = (p: { status: Status; channel: Channel; source?: string; notes?: string | null }) =>
+  p.status === "BLOCKED" || p.channel === "BLOCK" || (p.source === "ICAL" && /^Ditutup di/.test(p.notes ?? ""));
+
 /** Status yang menempati kamar. Sama dengan WHERE pada constraint anti-bentrok di database. */
 export const MENEMPATI: Status[] = ["CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "BLOCKED"];
 

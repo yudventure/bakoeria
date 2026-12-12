@@ -143,12 +143,25 @@ export async function bookingDalam(dari: string, sampai: string): Promise<Pesana
   return bentuk(await kueri(`${PILIH} WHERE b.check_in < ? AND b.check_out > ? ORDER BY b.check_in`, [sampai, dari]));
 }
 
+/** Pasangan SQL dari `adalahTutup` di lib/booking.ts. */
+export const SQL_BUKAN_TUTUP = "b.status <> 'BLOCKED' AND b.channel <> 'BLOCK' AND NOT (b.source = 'ICAL' AND COALESCE(b.notes, '') LIKE 'Ditutup di%')";
+
+/**
+ * Tutup kamar yang terlanjur tercatat Batal (tutup yang dibuka lagi, atau blokir
+ * OTA yang hilang dari feed sebelum perbaikan ini) dihapus: tutup kamar bukan
+ * pesanan, jadi tidak punya status batal.
+ */
+export async function bersihkanTutupBatal() {
+  const r = await jalankan("DELETE FROM bookings WHERE status = 'CANCELLED' AND (channel = 'BLOCK' OR (source = 'ICAL' AND COALESCE(notes, '') LIKE 'Ditutup di%'))");
+  return (r as { affectedRows?: number }).affectedRows ?? 0;
+}
+
 export async function cariBooking(opsi: { q?: string; status?: Status | ""; dari?: string; sampai?: string; ambil?: number; tanpaTutup?: boolean }): Promise<Pesanan[]> {
   const syarat: string[] = [];
   const nilai: Nilai[] = [];
   if (opsi.status) (syarat.push("b.status = ?"), nilai.push(opsi.status));
   // Kamar ditutup (tutup manual dan blokir dari kalender OTA) bukan pesanan tamu.
-  else if (opsi.tanpaTutup) syarat.push("b.status <> 'BLOCKED'");
+  if (opsi.tanpaTutup) syarat.push(SQL_BUKAN_TUTUP);
   if (opsi.dari) (syarat.push("b.check_out > ?"), nilai.push(opsi.dari));
   if (opsi.sampai) (syarat.push("b.check_in < ?"), nilai.push(opsi.sampai));
   const q = opsi.q?.trim();

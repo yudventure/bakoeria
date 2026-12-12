@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BULAN_PANJANG, CHANNEL, hariIniWit, jumlahMalam, LABEL_CHANNEL, LABEL_STATUS, malam, MENEMPATI, rupiah, tambahHari, tglPendek, type Channel } from "@/lib/booking";
+import { adalahTutup, BULAN_PANJANG, CHANNEL, hariIniWit, jumlahMalam, LABEL_CHANNEL, LABEL_STATUS, malam, MENEMPATI, rupiah, tambahHari, tglPendek, type Channel } from "@/lib/booking";
 import { bolehCatat, bolehLayar, lihatRupiah } from "@/lib/peran";
 import { api } from "../api";
 import { useData } from "../data";
@@ -79,6 +79,25 @@ export default function Kalender() {
   }, [awal, bulan, kamar, terlihat]);
 
   const bentrok = useMemo(() => pesanan.filter((p) => p.status === "CONFLICT" && p.checkOut > hari).sort((a, b) => a.checkIn.localeCompare(b.checkIn)), [pesanan, hari]);
+  /**
+   * Kamar ditutup yang belum lewat, malam-malam bersambung per kamar dan sumber
+   * digabung, supaya blokir Airbnb harian tidak menjadi puluhan baris.
+   */
+  const tutupDekat = useMemo(() => {
+    const daftar = pesanan.filter((p) => adalahTutup(p) && p.status !== "CANCELLED" && p.checkOut > hari).sort((a, b) => a.roomName.localeCompare(b.roomName) || a.checkIn.localeCompare(b.checkIn));
+    const grup: { kunci: string; roomName: string; sumber: string; dari: string; sampai: string; ids: string[]; catatan: string | null }[] = [];
+    for (const p of daftar) {
+      const sumber = p.source === "ICAL" ? LABEL_CHANNEL[p.channel] : "Tutup manual";
+      const akhir = grup[grup.length - 1];
+      if (akhir && akhir.roomName === p.roomName && akhir.sumber === sumber && p.checkIn <= akhir.sampai) {
+        if (p.checkOut > akhir.sampai) akhir.sampai = p.checkOut;
+        akhir.ids.push(p.id);
+      } else grup.push({ kunci: p.id, roomName: p.roomName, sumber, dari: p.checkIn, sampai: p.checkOut, ids: [p.id], catatan: p.source === "ICAL" ? null : p.notes });
+    }
+    return grup.sort((a, b) => a.dari.localeCompare(b.dari) || a.roomName.localeCompare(b.roomName));
+  }, [pesanan, hari]);
+  const [semuaTutup, setSemuaTutup] = useState(false);
+
   const tibaDekat = useMemo(
     () => pesanan.filter((p) => !["CANCELLED", "NO_SHOW", "BLOCKED"].includes(p.status) && p.checkIn >= hari && p.checkIn < tambahHari(hari, 8)).sort((a, b) => a.checkIn.localeCompare(b.checkIn) || a.roomName.localeCompare(b.roomName)),
     [pesanan, hari],
@@ -241,6 +260,31 @@ export default function Kalender() {
                 </div>
               </div>
             </div>
+            {tutupDekat.length > 0 && (
+              <div className="mt-4 rounded-2xl bg-panel-lembut px-4 py-3.5" aria-label="Kamar ditutup">
+                <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold">
+                  <span className="inline-block h-3 w-5 rounded bg-[repeating-linear-gradient(135deg,#d6d2c8_0_5px,#f4f3ef_5px_10px)]" aria-hidden />
+                  Kamar ditutup · {tutupDekat.length}
+                  <span className="text-xs font-normal text-panel-redup">Bukan pesanan. Kamar tertutup di website dan OTA lain.</span>
+                </p>
+                <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                  {(semuaTutup ? tutupDekat : tutupDekat.slice(0, 6)).map((g) => (
+                    <li key={g.kunci}>
+                      <button type="button" onClick={() => bukaPesanan(g.ids[0])} className="flex w-full items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm hover:bg-panel-latar">
+                        <span className="min-w-0">
+                          <b className="block truncate">{g.roomName}</b>
+                          <span className="block truncate text-xs text-panel-redup">{tglPendek(g.dari)} sampai {tglPendek(g.sampai)} {g.sampai.slice(0, 4)} · {jumlahMalam(g.dari, g.sampai)} malam{g.catatan ? ` · ${g.catatan}` : ""}</span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-panel-lembut px-2 py-0.5 text-[11px] font-bold text-panel-redup">{g.sumber}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {tutupDekat.length > 6 && (
+                  <button type="button" onClick={() => setSemuaTutup(!semuaTutup)} className="mt-2 text-xs font-bold text-panel-utama underline">{semuaTutup ? "Tampilkan lebih sedikit" : `Lihat ${tutupDekat.length - 6} lainnya`}</button>
+                )}
+              </div>
+            )}
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 px-1 text-xs text-panel-redup">
               <span className="sm:hidden">Ketuk tanggal untuk melihat siapa yang menginap dan kamar mana yang kosong.</span>
               {(["CONFIRMED", "TENTATIVE", "CHECKED_IN", "CHECKED_OUT", "CONFLICT", "BLOCKED"] as const).map((st) => {

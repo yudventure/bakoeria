@@ -2,7 +2,7 @@ import { STATUS, type Status } from "@/lib/booking";
 import { totalDenganAnak } from "@/lib/booking";
 import { bolehCatat } from "@/lib/peran";
 import { wajib } from "@/lib/server/akses";
-import { buatBooking, cariBooking, hargaOtomatis, type DataBooking } from "@/lib/server/buku";
+import { bersihkanTutupBatal, buatBooking, cariBooking, hargaOtomatis, type DataBooking } from "@/lib/server/buku";
 import { bacaBooking, badan, gagal, jawabBentrok, ok, sensor, tanpaDb } from "@/lib/server/rute";
 
 export async function GET(req: Request) {
@@ -10,6 +10,7 @@ export async function GET(req: Request) {
   if (a instanceof Response) return a;
   const t = tanpaDb();
   if (t) return t;
+  await bersihkanTutupBatal().catch(() => 0);
   const u = new URL(req.url).searchParams;
   const status = u.get("status") as Status | null;
   const hasil = await cariBooking({

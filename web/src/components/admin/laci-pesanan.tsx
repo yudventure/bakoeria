@@ -3,7 +3,7 @@
 import { KolomRupiah } from "./kolom-rupiah";
 import PilihTanggal from "@/components/tanggal";
 import { useEffect, useState } from "react";
-import { hariIniWit, jumlahMalam, LABEL_CHANNEL, LABEL_KIND, LABEL_METHOD, LABEL_STATUS, rupiah, sisaTagihan, tglPanjang, type PaymentKind, type PaymentMethod, type Status } from "@/lib/booking";
+import { adalahTutup, hariIniWit, jumlahMalam, LABEL_CHANNEL, LABEL_KIND, LABEL_METHOD, LABEL_STATUS, rupiah, sisaTagihan, tglPanjang, type PaymentKind, type PaymentMethod, type Status } from "@/lib/booking";
 import { nomorWa } from "@/lib/konten";
 import { bolehCatat, lihatRupiah } from "@/lib/peran";
 import { api, GalatApi } from "./api";
@@ -177,6 +177,22 @@ export default function LaciPesanan() {
     }
   }
 
+  /** Membuka tutup kamar manual: catatannya dihapus dari kalender, bukan dibatalkan. */
+  async function bukaKamar() {
+    if (!window.confirm(`Buka lagi ${p!.roomName} untuk ${tglPanjang(p!.checkIn)} sampai ${tglPanjang(p!.checkOut)}?`)) return;
+    setSibuk(true);
+    try {
+      await api(`/api/pesanan/${p!.id}`, { method: "DELETE" });
+      buang(p!.id);
+      bukaPesanan(null);
+      toast("Kamar dibuka lagi");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal", "galat");
+    } finally {
+      setSibuk(false);
+    }
+  }
+
   async function hapus() {
     if (!window.confirm(`Hapus pesanan ${p!.code} untuk selamanya? Untuk pembatalan biasa, pakai status Batal.`)) return;
     try {
@@ -193,6 +209,7 @@ export default function LaciPesanan() {
   const tagihan = sisaTagihan(p.totalAmount, p.payments);
   const wa = p.guest?.phone ? nomorWa(p.guest.phone) : "";
   const iCal = p.source === "ICAL";
+  const tutup = adalahTutup(p);
   /** Receipt dan e-voucher hanya untuk pesanan yang terkonfirmasi (atau yang dikonfirmasi bersama pembayaran ini). */
   const akanTerkonfirmasi = ["CONFIRMED", "CHECKED_IN"].includes(p.status) || (["TENTATIVE", "CONFLICT"].includes(p.status) && konfirmasi);
   const bisaKirim = Boolean(p.guest?.email) && akanTerkonfirmasi;
@@ -205,7 +222,7 @@ export default function LaciPesanan() {
           <Pil nada={WARNA_STATUS[p.status].pil}>{LABEL_STATUS[p.status]}</Pil>
           <span className="angka text-xs font-bold text-panel-redup">{p.code}</span>
         </div>
-        <h2 className="mt-2 text-2xl font-bold">{p.guest?.name ?? (p.status === "BLOCKED" ? "Kamar ditutup" : "Tanpa nama")}</h2>
+        <h2 className="mt-2 text-2xl font-bold">{tutup ? "Kamar ditutup" : p.guest?.name ?? (iCal ? "Dari kalender OTA" : "Tanpa nama")}</h2>
         <p className="mt-1 text-sm text-panel-redup">
           {p.roomName} · {LABEL_CHANNEL[p.channel]}
           {iCal ? " · dari sinkron iCal" : p.source === "WEBSITE" ? " · dari website" : ""}
@@ -220,7 +237,20 @@ export default function LaciPesanan() {
             <b>Bentrok.</b> OTA mengirim pesanan ini, tetapi kamarnya sudah terisi. Pindahkan salah satu tamu ke kamar lain atau ubah tanggalnya, lalu tandai beres.
           </p>
         )}
-        {catat && (
+        {tutup && (
+          <p className="mt-3 rounded-xl bg-panel-lembut px-3 py-2 text-xs text-panel-redup">
+            {iCal
+              ? <>Tanggal ini ditutup host di {LABEL_CHANNEL[p.channel]}, bukan pesanan tamu. Kamar tertutup di website dan OTA lain. Untuk membukanya, buka lagi tanggalnya di {LABEL_CHANNEL[p.channel]}, nanti hilang sendiri saat sinkron.</>
+              : <>Kamar ditutup manual, bukan pesanan tamu. Kamar tertutup di website dan OTA lain sampai dibuka lagi.</>}
+          </p>
+        )}
+        {catat && tutup && !iCal && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Tombol kecil varian="garis" onClick={() => bukaForm(p)}>Ubah tanggal</Tombol>
+            <Tombol kecil varian="hantu" disabled={sibuk} onClick={bukaKamar}>Buka kamar</Tombol>
+          </div>
+        )}
+        {catat && !tutup && (
           <div className="mt-4 flex flex-wrap gap-2">
             {rp && ["TENTATIVE", "CONFIRMED", "CONFLICT"].includes(p.status) && !iCal && (tagihan.sisa ?? 0) > 0 && (
               <Tombol kecil disabled={sibuk} onClick={bukaKonfirmasi}>Konfirmasi pembayaran</Tombol>
@@ -265,7 +295,7 @@ export default function LaciPesanan() {
           </div>
         )}
 
-        {rp && (
+        {rp && !tutup && (
           <div>
             <div className="flex items-end justify-between gap-3">
               <Label>Pembayaran</Label>
@@ -380,7 +410,7 @@ export default function LaciPesanan() {
           </details>
         )}
 
-        {["developer", "pemilik", "manajer"].includes(akun.peran) && (
+        {!tutup && ["developer", "pemilik", "manajer"].includes(akun.peran) && (
           <button onClick={hapus} className="justify-self-start text-sm font-bold text-panel-merah underline">Hapus pesanan</button>
         )}
       </div>

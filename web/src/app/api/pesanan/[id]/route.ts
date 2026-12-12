@@ -1,3 +1,4 @@
+import { adalahTutup } from "@/lib/booking";
 import { bolehCatat } from "@/lib/peran";
 import { wajib } from "@/lib/server/akses";
 import { hapusBooking, riwayat, satuBooking, ubahBooking } from "@/lib/server/buku";
@@ -32,6 +33,15 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const r = bacaBooking(await badan(req), true);
   if ("galat" in r) return gagal(r.galat);
+  /* Tutup kamar tidak pernah dibatalkan: membukanya berarti menghapusnya dari kalender. */
+  if (r.data.status === "CANCELLED") {
+    const lama = await satuBooking(id);
+    if (lama && adalahTutup(lama)) {
+      if (lama.source === "ICAL") return gagal("Tanggal ini ditutup dari kalender OTA. Buka lagi di OTA itu, nanti terhapus sendiri saat sinkron.");
+      await hapusBooking(id, a.nama);
+      return ok({ dihapus: true });
+    }
+  }
   try {
     const sebelum = r.data.status === "CONFIRMED" ? await satuBooking(id) : null;
     const baru = await ubahBooking(id, r.data, a.nama);
@@ -48,10 +58,13 @@ export async function PATCH(req: Request, ctx: Ctx) {
 export async function DELETE(_req: Request, ctx: Ctx) {
   const a = await wajib("pesanan");
   if (a instanceof Response) return a;
-  if (!["developer", "pemilik", "manajer"].includes(a.peran)) return gagal("Hanya pemilik dan manajer yang bisa menghapus pesanan. Gunakan status Batal.", 403);
   const t = tanpaDb();
   if (t) return t;
   const { id } = await ctx.params;
+  const lama = await satuBooking(id);
+  /* Membuka tutup kamar manual boleh untuk semua yang bisa mencatat; menghapus pesanan tamu hanya pemilik dan manajer. */
+  const tutupManual = lama && adalahTutup(lama) && lama.source !== "ICAL";
+  if (!(tutupManual ? bolehCatat(a.peran) : ["developer", "pemilik", "manajer"].includes(a.peran))) return gagal("Hanya pemilik dan manajer yang bisa menghapus pesanan. Gunakan status Batal.", 403);
   await hapusBooking(id, a.nama);
   await hapusBuktiPesanan(id).catch(() => undefined);
   return ok({ dihapus: true });

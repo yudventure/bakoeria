@@ -6,7 +6,7 @@ import net from "node:net";
 import { databaseReady, denganKunci, idBaru, jalankan, kueri } from "@/lib/db";
 import { MENEMPATI, type Channel, type Status } from "@/lib/booking";
 import { bacaIcal, blokirAirbnb, tulisIcal } from "@/lib/ical";
-import { buatBooking, ubahBooking } from "./buku";
+import { bersihkanTutupBatal, buatBooking, ubahBooking } from "./buku";
 
 /**
  * Sinkronisasi kalender dengan OTA lewat iCal.
@@ -103,7 +103,9 @@ export async function tarik(feedId: string) {
         // dulu tercatat bentrok diperbarui menjadi kamar ditutup.
         const statusSama = ada.status === statusBaru || (ada.status === "CONFLICT" && !blokir);
         if (String(ada.check_in).slice(0, 10) === e.mulai && String(ada.check_out).slice(0, 10) === e.selesai && statusSama) continue;
-        await ubahBooking(ada.id, { checkIn: e.mulai, checkOut: e.selesai, status: statusBaru, notes: blokir ? `Ditutup di ${label || "Airbnb"}` : undefined }, "Sinkron iCal", { bentrokJadiKonflik: true });
+        // Blokir yang berubah menjadi pesanan sungguhan mendapat catatan pesanan, supaya tidak lagi terbaca sebagai tutup kamar.
+        const catatan = blokir ? `Ditutup di ${label || "Airbnb"}` : ada.status === "BLOCKED" ? `Dari iCal ${label}: ${e.ringkasan}`.trim() : undefined;
+        await ubahBooking(ada.id, { checkIn: e.mulai, checkOut: e.selesai, status: statusBaru, notes: catatan }, "Sinkron iCal", { bentrokJadiKonflik: true });
         hitung.updatedCount++;
       } else {
         await buatBooking(
@@ -116,10 +118,13 @@ export async function tarik(feedId: string) {
     }
     for (const b of lama) {
       if (!terlihat.has(b.external_uid) && String(b.check_out).slice(0, 10) >= hariIni && b.status !== "CANCELLED") {
-        await jalankan("UPDATE bookings SET status = 'CANCELLED', conflict_group = NULL WHERE id = ?", [b.id]);
+        // Tanggal tutup yang dibuka lagi di OTA cukup dihapus: itu bukan pesanan, jadi tidak boleh tampil sebagai Batal.
+        if (b.status === "BLOCKED") await jalankan("DELETE FROM bookings WHERE id = ?", [b.id]);
+        else await jalankan("UPDATE bookings SET status = 'CANCELLED', conflict_group = NULL WHERE id = ?", [b.id]);
         hitung.cancelledCount++;
       }
     }
+    await bersihkanTutupBatal();
     await jalankan("UPDATE sync_runs SET events_seen = ?, created_count = ?, updated_count = ?, cancelled_count = ?, finished_at = UTC_TIMESTAMP(3) WHERE id = ?", [hitung.eventsSeen, hitung.createdCount, hitung.updatedCount, hitung.cancelledCount, runId]);
     await jalankan("UPDATE ical_feeds SET last_success_at = UTC_TIMESTAMP(3), fail_count = 0, last_error = NULL WHERE id = ?", [feedId]);
     return { ok: true as const, ...hitung };
