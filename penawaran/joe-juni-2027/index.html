@@ -32,18 +32,17 @@ h3{font-size:12.5pt}
 
 /* ---------- Sampul ---------- */
 .sampul{padding:0}
-.kepala{height:100mm;display:grid;grid-template-columns:116mm 1fr;background:var(--dalam);position:relative}
-.kepala .kiri{position:relative;padding:12mm 7mm 9mm 15mm;color:#fff;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(160deg,#0F3A5E 0%,var(--dalam) 70%)}
-.kepala .motif{position:absolute;width:150mm;left:-22mm;bottom:-30mm;opacity:.08}
-.kepala .logo{height:13mm;align-self:flex-start;position:relative}
-.kepala .untuk{font-family:Spectral;font-style:italic;font-size:14pt;color:#C9B79C;margin-top:auto;position:relative}
-.kepala h1{color:#fff;font-size:27pt;white-space:nowrap;margin-top:1.5mm;letter-spacing:-.015em;position:relative}
-.kepala .tgl{font-size:9.6pt;color:rgba(255,255,255,.86);margin-top:2.5mm;position:relative}
-.cip{display:flex;flex-wrap:nowrap;gap:1.6mm;margin-top:4.5mm;position:relative}
-.cip span{white-space:nowrap;border:.3mm solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);border-radius:99px;padding:1.2mm 2.6mm;font-size:7.4pt;color:#fff}
-.kepala .foto{position:relative;overflow:hidden}
-.kepala .foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0% 45%}
-.kepala .foto .ket{position:absolute;right:4mm;bottom:3.5mm;z-index:2;color:#fff;font-size:7pt;opacity:.9}
+.kepala{height:92mm;position:relative;overflow:hidden;color:#fff;padding:12mm 15mm 10mm;display:flex;flex-direction:column;background:linear-gradient(135deg,#0F3F66 0%,#0C2E50 45%,var(--dalam) 100%)}
+.kepala .motif{position:absolute;width:205mm;right:-38mm;bottom:-34mm;opacity:.08}
+.kepala .atas{display:flex;justify-content:space-between;align-items:flex-start;position:relative}
+.kepala .logo{height:14mm}
+.kepala .tanda{font-family:Albert;font-weight:600;text-transform:uppercase;letter-spacing:.24em;font-size:7pt;color:#C9B79C;text-align:right;line-height:1.7;margin-top:1.5mm}
+.kepala .untuk{font-family:Spectral;font-style:italic;font-size:15pt;color:#C9B79C;margin-top:auto;position:relative}
+.kepala h1{color:#fff;font-size:34pt;margin-top:1.5mm;letter-spacing:-.015em;position:relative}
+.kepala .garis{width:22mm;height:.5mm;background:#947C5F;margin-top:4mm;position:relative}
+.kepala .tgl{font-size:10.5pt;color:rgba(255,255,255,.88);margin-top:3mm;position:relative}
+.cip{display:flex;flex-wrap:nowrap;gap:2mm;margin-top:4.5mm;position:relative}
+.cip span{white-space:nowrap;border:.3mm solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);border-radius:99px;padding:1.3mm 3.2mm;font-size:8pt;color:#fff}
 .isi-sampul{padding:6mm 15mm 0}
 .oleh{font-size:7.6pt;color:#7B8C9C}
 .pembuka{font-size:10pt;line-height:1.55;margin-top:2mm;color:var(--navy)}
@@ -149,22 +148,23 @@ h3{font-size:12.5pt}
 <!-- ======================= 1. SAMPUL DAN PERTANYAAN ======================= -->
 <section class="hal sampul">
   <div class="kepala">
-    <div class="kiri">
-      <img class="motif" src="../../brand/pattern/bakoeria-ukiran-putih.svg" alt="">
+    <img class="motif" src="../../brand/pattern/bakoeria-ukiran-cermin-putih.svg" alt="">
+    <div class="atas">
       <img class="logo" src="../../brand/logo/bakoeria-logo-horizontal-terbalik.svg" alt="Bakoeria Dive Resort">
-      <div class="untuk">Prepared for Joe</div>
-      <h1>Your Raja Ampat plan</h1>
-      <div class="tgl">2 to 8 June 2027, snorkelling, island trips and a first dive</div>
-      <div class="cip"><span>6 nights at Bakoeria</span><span>5 days on the water</span><span>Private boat for your group</span></div>
+      <div class="tanda">Trip plan<br>Gam Island, Raja Ampat</div>
     </div>
-    <div class="foto"><img src="foto/manta.jpg" alt="Manta ray over the reef"><span class="ket">Mantas in the Dampier Strait</span></div>
+    <div class="untuk">Prepared for Joe</div>
+    <h1>Your Raja Ampat plan</h1>
+    <div class="garis"></div>
+    <div class="tgl">2 to 8 June 2027, snorkelling, island trips and a first dive</div>
+    <div class="cip"><span>6 nights at Bakoeria</span><span>4 days on the water</span><span>2 snorkelling trips free</span><span>Private boat for your group</span></div>
   </div>
   <div class="isi-sampul">
     <div class="oleh">Prepared by Yud at Bakoeria Dive Resort on 13 December 2026</div>
     <p class="pembuka">Thank you for your message, Joe. Your list covers some of the best places in Raja Ampat, and it fits well into six nights. Inside are answers to your questions, a <b>day-by-day plan</b>, photos of the resort and our boat, and an <b>estimated budget for two</b> with two ways to get here.</p>
     <div class="judul-tanya"><img src="../../brand/pattern/bakoeria-ukir-ikon-toska.svg" alt=""><h2>Your questions</h2></div>
     <div class="tanya">
-      <div class="kartu"><h4>Weather in early June</h4><p>June starts the southeast wind season, so the sea can be rougher and some trips may move to another day. Manta Point, Arborek, Mansuar and Cape Kri lie in the Dampier Strait, which is relatively sheltered. Piaynemo is a longer open crossing and the trip most likely to move. We decide each morning, safety first.</p></div>
+      <div class="kartu"><h4>Weather in early June</h4><p>June starts the southeast wind season, so the sea can be rougher and some trips may move to another day. Arborek, Friwen Wall and Batu Lima lie in the Dampier Strait and around Gam, which are relatively sheltered. Piaynemo is a longer open crossing and the trip most likely to move. We decide each morning, safety first.</p></div>
       <div class="kartu"><h4>Rooms and dates</h4><p>All four cottages are free from 2 to 8 June 2027. Choose a Double cottage with one large bed or a Single cottage with two single beds, each for up to two adults, at IDR 1,980,000 per night with three meals a day. The night before is free too, so your cottage can be ready when you arrive.</p></div>
       <div class="kartu"><h4>Getting here on 2 June</h4><p>Our team meets you at Sorong airport and drives you to the Marina Star harbour, and our private speedboat takes you straight to our jetty in about 1.5 hours, so you arrive by mid-morning. The cheaper way is the 09:00 fast ferry to Waisai and our speedboat from there, arriving around midday.</p></div>
       <div class="kartu"><h4>Private or shared boats</h4><p>Every trip runs on a private boat for your group only, priced per boat for up to 6 people. No sharing with other guests and no waiting for a group to fill. We plan each day around you and the sea.</p></div>
@@ -179,7 +179,7 @@ h3{font-size:12.5pt}
 <section class="hal">
   <span class="pil label">The plan</span>
   <h2>Six days on the Dampier Strait</h2>
-  <p class="sub">Snorkelling first, a first dive in the middle, and one spare day for the weather.</p>
+  <p class="sub">One big day out, a first dive, two free snorkelling trips, and a spare day for the weather.</p>
   <div class="dua">
     <div class="profil">
       <div class="gbr"><img src="foto/cottage.jpg" alt="" style="object-position:50% 62%"></div>
@@ -192,10 +192,10 @@ h3{font-size:12.5pt}
   </div>
   <div class="hari">
     <div class="baris"><div class="tanggal"><b>Day 1</b><span>Wed 2 June</span></div><div><h4>Arrival</h4><p>Land in Sorong at 06:00. Our team meets you at the airport and the speedboat brings you to the resort by mid-morning. Rest, then snorkel the house reef straight from the beach, best at low tide.</p></div></div>
-    <div class="baris"><div class="tanggal"><b>Day 2</b><span>Thu 3 June</span></div><div><h4>Manta Point and Arborek</h4><p>Snorkel over the manta cleaning station near Arborek, then the reef and fish life around Arborek jetty. The two are close together, so they fit into one day.</p></div></div>
-    <div class="baris"><div class="tanggal"><b>Day 3</b><span>Fri 4 June</span></div><div><h4>Piaynemo, Melissa's Garden and Batu Rufus</h4><p>A full day in the Fam islands: the shallow coral garden at Melissa's Garden, Batu Rufus, and the climb to the Piaynemo viewpoint, with a lunch box. If the sea is rough, we swap this day with a later one.</p></div></div>
-    <div class="baris"><div class="tanggal"><b>Day 4</b><span>Sat 5 June</span></div><div><h4>West Mansuar, Try Scuba</h4><p>Your first dives, two with a guide in calm, shallow water, with the boat and all gear included. Snorkel the West Mansuar reef between and after the dives.</p></div></div>
-    <div class="baris"><div class="tanggal"><b>Day 5</b><span>Sun 6 June</span></div><div><h4>Cape Kri</h4><p>Cape Kri is famous for its fish life, with a record 374 species counted on a single dive. The current can be strong, so we snorkel it when the current is mild.</p></div></div>
+    <div class="baris"><div class="tanggal"><b>Day 2</b><span>Thu 3 June</span></div><div><h4>Piaynemo, Melissa's Garden and the Arborek mantas</h4><p>A full day out: the climb to the top of the Piaynemo viewpoint, snorkelling in the Melissa's Garden area, and the manta cleaning stations at Manta Sandy and Manta Ridge near Arborek. If the sea is rough, we swap this day with a later one.</p></div></div>
+    <div class="baris"><div class="tanggal"><b>Day 3</b><span>Fri 4 June</span></div><div><h4>West Mansuar, Try Scuba</h4><p>Your first dives, two with a guide in calm, shallow water, with the boat and all gear included. Snorkel the West Mansuar reef between and after the dives.</p></div></div>
+    <div class="baris"><div class="tanggal"><b>Day 4</b><span>Sat 5 June</span></div><div><h4>Friwen Wall, free snorkelling</h4><p>A reef wall covered in soft corals, close to the surface and easy to snorkel along. Included at no charge.</p></div></div>
+    <div class="baris"><div class="tanggal"><b>Day 5</b><span>Sun 6 June</span></div><div><h4>Batu Lima, free snorkelling</h4><p>Batu Lima, or Five Rocks, is a group of small rocky islets with reef around them, near Gam. Included at no charge.</p></div></div>
     <div class="baris"><div class="tanggal cadang"><b>Day 6</b><span>Mon 7 June</span></div><div><h4>Spare day</h4><p>Kept free for any trip the weather moved. If everything has gone ahead, kayak the river behind the resort, snorkel the house reef again, or join a sunrise walk to see birds of paradise (paid separately).</p></div></div>
     <div class="baris"><div class="tanggal"><b>Day 7</b><span>Tue 8 June</span></div><div><h4>Departure</h4><p>Leave the resort around 10:00 by speedboat and reach Sorong airport around midday, well before your 15:30 flight. If you come by ferry, our boat takes you to Waisai for the 09:00 ferry, which arrives in Sorong at about 11:00.</p></div></div>
   </div>
@@ -269,12 +269,10 @@ h3{font-size:12.5pt}
     <h3>Your stay and trips</h3>
     <div class="rinci">
       <div class="r"><div><div class="n">Cottage, 6 nights from 2 to 8 June, three meals a day</div><div class="k">IDR 1,980,000 per night, a promotional rate (normally IDR 2,550,000)</div></div><div><div class="h">IDR 11,880,000</div><div class="e">about €606</div></div></div>
-      <div class="r"><div><div class="n">Manta Point snorkelling, 3 June</div><div class="k">Per boat, to the manta cleaning station near Arborek</div></div><div><div class="h">IDR 2,000,000</div><div class="e">about €102</div></div></div>
-      <div class="r"><div><div class="n">Arborek jetty snorkelling, 3 June</div><div class="k">Per boat</div></div><div><div class="h">IDR 1,600,000</div><div class="e">about €82</div></div></div>
-      <div class="r"><div><div class="n">Piaynemo, Melissa's Garden and Batu Rufus, 4 June</div><div class="k">Per boat, full day with snorkelling, the viewpoint and a lunch box</div></div><div><div class="h">IDR 7,000,000</div><div class="e">about €357</div></div></div>
-      <div class="r"><div><div class="n">Try Scuba at West Mansuar, 2 dives each, 5 June</div><div class="k">IDR 2,000,000 per person, with boat, crew, guide, all gear, drinks and snacks</div></div><div><div class="h">IDR 4,000,000</div><div class="e">about €204</div></div></div>
-      <div class="r"><div><div class="n">Cape Kri snorkelling, 6 June</div><div class="k">Per boat</div></div><div><div class="h">IDR 1,000,000</div><div class="e">about €51</div></div></div>
-      <div class="r jml"><div><div class="n">Stay and trips, for two</div><div class="k">Paid to Bakoeria</div></div><div><div class="h">IDR 27,480,000</div><div class="e">about €1,402</div></div></div>
+      <div class="r"><div><div class="n">One-day trip: Piaynemo viewpoint, Melissa's Garden area and the Arborek mantas, 3 June</div><div class="k">Per boat, a full day with the climb to the top of Piaynemo and snorkelling at Manta Sandy and Manta Ridge</div></div><div><div class="h">IDR 12,000,000</div><div class="e">about €612</div></div></div>
+      <div class="r"><div><div class="n">Try Scuba at West Mansuar, 2 dives each, 4 June</div><div class="k">IDR 2,000,000 per person, with boat, crew, guide, all gear, drinks and snacks</div></div><div><div class="h">IDR 4,000,000</div><div class="e">about €204</div></div></div>
+      <div class="r"><div><div class="n">Snorkelling at Friwen Wall and Batu Lima, 5 and 6 June</div><div class="k">Two trips by our boat, our gift to you</div></div><div><div class="h">Free</div><div class="e">no charge</div></div></div>
+      <div class="r jml"><div><div class="n">Stay and trips, for two</div><div class="k">Paid to Bakoeria</div></div><div><div class="h">IDR 27,880,000</div><div class="e">about €1,422</div></div></div>
     </div>
   </div>
 
@@ -315,16 +313,16 @@ h3{font-size:12.5pt}
     <div class="b">
       <span class="label">Option A</span>
       <h4>Private speedboat from Sorong</h4>
-      <div class="besar">IDR 43,480,000</div>
-      <div class="kcl">about €2,218, paid to Bakoeria for your stay, trips and transfers</div>
-      <div class="semua">With the entry fees of IDR 3,400,000, <b>IDR 46,880,000 in all</b>, about €2,392</div>
+      <div class="besar">IDR 43,880,000</div>
+      <div class="kcl">about €2,239, paid to Bakoeria for your stay, trips and transfers</div>
+      <div class="semua">With the entry fees of IDR 3,400,000, <b>IDR 47,280,000 in all</b>, about €2,412</div>
     </div>
     <div class="b b2">
       <span class="label">Option B</span>
       <h4>Fast ferry and our speedboat</h4>
-      <div class="besar">IDR 33,480,000</div>
-      <div class="kcl">about €1,708, paid to Bakoeria for your stay, trips and the Waisai boat</div>
-      <div class="semua">With the ferry, taxi and entry fees of about IDR 4,534,000, <b>about IDR 38,014,000 in all</b>, about €1,939</div>
+      <div class="besar">IDR 33,880,000</div>
+      <div class="kcl">about €1,729, paid to Bakoeria for your stay, trips and the Waisai boat</div>
+      <div class="semua">With the ferry, taxi and entry fees of about IDR 4,534,000, <b>about IDR 38,414,000 in all</b>, about €1,960</div>
     </div>
   </div>
 
