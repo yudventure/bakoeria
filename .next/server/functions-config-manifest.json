@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "functions": {
+    "/api/kunjungan": {},
+    "/api/pesanan/[id]/baca-ota": {
+      "maxDuration": 120
+    }
+  }
+}
