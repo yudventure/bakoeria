@@ -1,6 +1,8 @@
 "use client";
 
 import { KolomRupiah } from "./kolom-rupiah";
+import AntarJemput from "./antar-jemput";
+import DetailTamuOta from "./detail-tamu-ota";
 import PilihTanggal from "@/components/tanggal";
 import { useEffect, useState } from "react";
 import { adalahTutup, hariIniWit, jumlahMalam, LABEL_CHANNEL, LABEL_KIND, LABEL_METHOD, LABEL_STATUS, rupiah, sisaTagihan, tglPanjang, type PaymentKind, type PaymentMethod, type Status } from "@/lib/booking";
@@ -51,6 +53,7 @@ export default function LaciPesanan() {
   const [kirimEmail, setKirimEmail] = useState(true);
   const [konfirmasi, setKonfirmasi] = useState(true);
   const [kirimSibuk, setKirimSibuk] = useState(false);
+  const [formOta, setFormOta] = useState(false);
   const [bayar, setBayar] = useState({ amount: "", kind: "DEPOSIT" as PaymentKind, method: "TRANSFER" as PaymentMethod, paidAt: hariIniWit(), reference: "" });
   const [formBayar, setFormBayar] = useState(false);
   const [sibuk, setSibuk] = useState(false);
@@ -72,6 +75,7 @@ export default function LaciPesanan() {
   }, [pesananTerbuka, versi]);
   useEffect(() => {
     setFormBayar(false);
+    setFormOta(false);
     setVoucher(null);
     setBukti({});
   }, [pesananTerbuka]);
@@ -288,12 +292,26 @@ export default function LaciPesanan() {
           </div>
         )}
 
+        {!tutup && catat && (formOta ? (
+          <DetailTamuOta key={p.id} p={p} rp={rp} segarkan={segarkan} tutup={() => setFormOta(false)} />
+        ) : !p.guest ? (
+          <div className="rounded-2xl bg-panel-kuning-lembut p-4 text-sm">
+            <b className="text-panel-kuning">Detail tamu belum diisi.</b>
+            <p className="mt-1 text-panel-redup">{p.source === "ICAL" ? `Kalender ${LABEL_CHANNEL[p.channel]} hanya mengirim tanggal. ` : ""}Unggah screenshot reservasi supaya nama, kontak, jumlah tamu, dan harganya terisi.</p>
+            <Tombol kecil className="mt-3" onClick={() => setFormOta(true)}>Isi detail tamu</Tombol>
+          </div>
+        ) : p.channel !== "WEBSITE" && (
+          <button type="button" className="justify-self-start text-sm font-bold text-panel-utama underline" onClick={() => setFormOta(true)}>Perbarui detail dari screenshot</button>
+        ))}
+
         {p.notes && (
           <div className="text-sm">
             <Label>Catatan</Label>
             <p className="mt-1 whitespace-pre-line">{p.notes}</p>
           </div>
         )}
+
+        {!tutup && <AntarJemput p={p} bolehUbah={catat} segarkan={segarkan} />}
 
         {rp && !tutup && (
           <div>

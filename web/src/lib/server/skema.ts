@@ -194,4 +194,6 @@ export const KOLOM_TAMBAHAN: [tabel: string, kolom: string, definisi: string][] 
   /* Kupon yang dipakai pesanan website dan besar potongannya (total_amount sudah dikurangi). */
   ["bookings", "coupon_code", "VARCHAR(24) NULL"],
   ["bookings", "discount_amount", "DECIMAL(14,2) NULL"],
+  /* Antar jemput perahu ke dan dari resort, daftar JSON (lib/transport.ts). */
+  ["bookings", "transport_json", "TEXT NULL"],
 ];

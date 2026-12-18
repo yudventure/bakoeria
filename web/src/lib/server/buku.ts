@@ -2,6 +2,7 @@ import "server-only";
 import type { PoolConnection } from "mysql2/promise";
 
 import { idBaru, jalankan, kueri, transaksi, type Nilai } from "@/lib/db";
+import { bacaTransportJson, ringkasTransport, type Transport } from "@/lib/transport";
 import { kodeBooking, MENEMPATI, rincianHarga, type Channel, type PaymentKind, type PaymentMethod, type Status } from "@/lib/booking";
 
 /**
@@ -98,6 +99,8 @@ export interface Pesanan {
   createdBy: string | null;
   createdAt: string;
   guest: { id: string; name: string; phone: string | null; email: string | null; origin: string | null; diveCert: string | null } | null;
+  /** Antar jemput perahu ke dan dari resort. */
+  transport: Transport[];
   payments: Pembayaran[];
 }
 
@@ -132,6 +135,7 @@ async function bentuk(rows: Record<string, unknown>[], lewat?: K): Promise<Pesan
     guest: b.guest_id
       ? { id: String(b.guest_id), name: String(b.g_name), phone: (b.g_phone as string) ?? null, email: (b.g_email as string) ?? null, origin: (b.g_origin as string) ?? null, diveCert: (b.g_cert as string) ?? null }
       : null,
+    transport: bacaTransportJson(b.transport_json),
     payments: bayar
       .filter((p) => p.booking_id === b.id)
       .map((p) => ({ id: String(p.id), amount: Number(p.amount), kind: p.kind as PaymentKind, method: p.method as PaymentMethod, paidAt: tglSaja(p.paid_at), reference: (p.reference as string) ?? null, recordedBy: (p.recorded_by as string) ?? null })),
@@ -382,6 +386,15 @@ export async function hapusBanyakBooking(ids: string[], aktor: string | null) {
       await catatAudit(k, id, "hapus", aktor, { massal: true });
     }
     return ids.length;
+  });
+}
+
+/** Simpan daftar antar jemput satu pesanan, dengan riwayat. */
+export async function simpanTransport(id: string, daftar: Transport[], aktor: string | null) {
+  return transaksi(async (k) => {
+    await jalankan("UPDATE bookings SET transport_json = ? WHERE id = ?", [daftar.length ? JSON.stringify(daftar) : null, id], k);
+    await catatAudit(k, id, "transport", aktor, daftar.map(ringkasTransport));
+    return satuBooking(id, k);
   });
 }
 

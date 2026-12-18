@@ -1,10 +1,11 @@
+import { jamDariTeks, rapikanTransport } from "@/lib/transport";
 import { untukBaris } from "@/lib/selam";
 import { headers } from "next/headers";
 
 import { jumlahMalam, rupiah, tanggalSah, tglPanjang, hariIniWit, totalDenganAnak } from "@/lib/booking";
 import { tglBahasa } from "@/lib/kamus";
 import { databaseReady } from "@/lib/db";
-import { ambilKamar, BentrokError, bookingDalam, buatBooking, hargaOtomatis } from "@/lib/server/buku";
+import { ambilKamar, BentrokError, bookingDalam, buatBooking, hargaOtomatis, simpanTransport } from "@/lib/server/buku";
 import { MENEMPATI, tumpang } from "@/lib/booking";
 import { alamatSaja, kirimEmail, pengirim } from "@/lib/server/email";
 import { emailPesananAdmin } from "@/lib/server/email-pesanan";
@@ -153,6 +154,14 @@ export async function POST(req: Request) {
       "Situs web",
       kode ? { sebelumSimpan: (k) => pastikanKuotaKupon(k, kode) } : {},
     );
+    /* Antar jemput yang dipilih tamu langsung menjadi catatan antar jemput, supaya tampil di kalender tim. */
+    if (perahuPilih && rutePilih) {
+      const dasar = { titik: rutePilih.rute.slice(0, 80), perahu: perahuPilih.judul.slice(0, 80), orang: tamu, selesai: false };
+      await simpanTransport(p.id, rapikanTransport([
+        { ...dasar, id: "web-jemput", arah: "jemput", tanggal: masuk, jam: jamDariTeks(jamTiba), catatan: jamTiba ? `Perkiraan tiba dari tamu: ${jamTiba}` : null },
+        ...(sekaliJalan ? [] : [{ ...dasar, id: "web-antar", arah: "antar", tanggal: keluar, jam: null, catatan: null }]),
+      ]), "Situs web").catch((e) => console.error("[pesan] antar jemput gagal dicatat", e));
+    }
     const ringkas = `${p.code}\n${nama} (${dewasa} dewasa${anak ? `, ${anak} anak 5+` : ""}${balita ? `, ${balita} balita` : ""})\n${p.roomName}, ${tglPanjang(masuk)} sampai ${tglPanjang(keluar)} (${jumlahMalam(masuk, keluar)} malam)\nPerkiraan ${rupiah(bayar)}${anak ? ` (kamar ${rupiah(harga.kamar)} + anak ${rupiah(harga.tambahanAnak)})` : ""}${kode ? `\nKupon ${kode}: potongan ${rupiah(potongan)}` : ""}\n${teksTarifTim}\nAsal: ${asal || "-"} · Sertifikat: ${sertifikat || "-"}${jamTiba ? ` · Tiba: ${jamTiba}` : ""}\nAntar-jemput: ${teksTransport || "tidak"}\nDiving: ${penyelam ? `ya, ${penyelam} penyelam, ${teksSelamTim}` : "tidak"}\nWhatsApp: ${telepon || "-"}\nEmail: ${email || "-"}\n${minat ? "Minat: " + minat + "\n" : ""}${catatan ? "Catatan: " + catatan + "\n" : ""}\nTahanan berlaku ${set.jamTahanan} jam. Konfirmasi di dashboard /kelola.`;
     void ringkas;
     const asalSitus = (process.env.SITE_URL?.trim() || `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`).replace(/\/+$/, "");

@@ -7,6 +7,7 @@ import { api } from "../api";
 import { useData } from "../data";
 import { WARNA_CHANNEL, WARNA_STATUS } from "../gaya";
 import KalenderKegiatan from "../kalender-kegiatan";
+import { ringkasTransport } from "@/lib/transport";
 import type { Pesanan } from "../tipe";
 import { cx, Galat, Kartu, Kosong, Label, Memuat, Pil, Tombol, useToast } from "../ui";
 
@@ -97,6 +98,15 @@ export default function Kalender() {
     return grup.sort((a, b) => a.dari.localeCompare(b.dari) || a.roomName.localeCompare(b.roomName));
   }, [pesanan, hari]);
   const [semuaTutup, setSemuaTutup] = useState(false);
+
+  /** Antar jemput 7 hari ke depan, ditambah tanggal yang sedang dipilih. */
+  const antarJemput = useMemo(() => {
+    const akhir = tambahHari(hari, 8);
+    return pesanan
+      .filter((p) => !["CANCELLED", "NO_SHOW", "BLOCKED"].includes(p.status))
+      .flatMap((p) => p.transport.filter((t) => (t.tanggal >= hari && t.tanggal < akhir) || t.tanggal === pilih).map((t) => ({ p, t })))
+      .sort((a, b) => `${a.t.tanggal}${a.t.jam ?? "99"}`.localeCompare(`${b.t.tanggal}${b.t.jam ?? "99"}`));
+  }, [pesanan, hari, pilih]);
 
   const tibaDekat = useMemo(
     () => pesanan.filter((p) => !["CANCELLED", "NO_SHOW", "BLOCKED"].includes(p.status) && p.checkIn >= hari && p.checkIn < tambahHari(hari, 8)).sort((a, b) => a.checkIn.localeCompare(b.checkIn) || a.roomName.localeCompare(b.roomName)),
@@ -245,6 +255,7 @@ export default function Kalender() {
                               <span className="flex w-full min-w-0 items-center gap-1.5">
                                 <i className="h-3 w-[3px] shrink-0 rounded-sm" style={{ background: w.titik }} />
                                 <span className="min-w-0 flex-1 truncate text-[11.5px] font-semibold">{p.status === "BLOCKED" ? "Ditutup" : (p.guest?.name ?? p.code).replace(/\s*\(demo\)$/, "").split(" ")[0]}</span>
+                                {p.transport.some((t) => t.tanggal === c.t) && <span className="shrink-0 text-[9.5px] font-bold text-panel-utama" title="Ada antar jemput perahu hari ini">{p.transport.find((t) => t.tanggal === c.t)!.arah === "jemput" ? "Jemput" : "Antar"}</span>}
                                 {n > 1 && <span className="angka shrink-0 text-[9.5px] opacity-70" title={`Malam ke-${ke} dari ${n}`}>{ke}/{n}</span>}
                               </span>
                               <span className="truncate pl-2 text-[9.5px] opacity-75">{p.roomName}</span>
@@ -331,6 +342,27 @@ export default function Kalender() {
                   ))}
                 </div>
               </div>
+            )}
+          </Kartu>
+
+          <Kartu judul={<span className="flex items-center gap-2">Antar jemput <span className="rounded-full bg-panel-lembut px-2 text-xs">{antarJemput.filter((x) => !x.t.selesai).length}</span></span>} ket="Perahu ke dan dari resort, 7 hari ke depan">
+            {antarJemput.length === 0 ? (
+              <p className="text-sm text-panel-redup">Tidak ada antar jemput dalam 7 hari ke depan.</p>
+            ) : (
+              <ul className="grid max-h-[22rem] gap-2 overflow-y-auto pr-1">
+                {antarJemput.map(({ p, t }) => (
+                  <li key={`${p.id}-${t.id}`}>
+                    <button type="button" onClick={() => bukaPesanan(p.id)} className={cx("w-full rounded-2xl px-3.5 py-2.5 text-left hover:bg-panel-lembut", t.selesai ? "bg-panel-hijau-lembut/60 opacity-70" : "bg-panel-latar")}>
+                      <span className="flex items-center gap-2">
+                        <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold", t.arah === "jemput" ? "bg-panel-utama text-white" : "bg-panel-emas-lembut text-emas-tua")}>{t.arah === "jemput" ? "Jemput" : "Antar"}</span>
+                        <b className="min-w-0 flex-1 truncate text-sm">{p.guest?.name ?? p.code}</b>
+                        <span className="angka shrink-0 text-xs font-bold">{kapanTiba(t.tanggal)}{t.jam ? ` ${t.jam}` : ""}</span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-panel-redup">{ringkasTransport(t).replace(/^(Jemput|Antar)( \d\d:\d\d)? · /, "")} · {p.roomName}{t.selesai ? " · selesai" : ""}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
           </Kartu>
 

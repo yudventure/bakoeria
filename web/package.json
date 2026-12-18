@@ -17,6 +17,7 @@
     "build:standalone": "node scripts/versi.mjs && BAKOERIA_STANDALONE=1 next build --webpack"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^24.0.0",
     "@types/qrcode": "^1.5.6",

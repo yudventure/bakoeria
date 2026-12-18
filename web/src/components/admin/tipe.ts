@@ -1,3 +1,4 @@
+import type { Transport } from "@/lib/transport";
 import type { Channel, PaymentKind, PaymentMethod, Status } from "@/lib/booking";
 import type { Peran } from "@/lib/peran";
 
@@ -46,5 +47,6 @@ export interface Pesanan {
   createdBy: string | null;
   createdAt: string;
   guest: { id: string; name: string; phone: string | null; email: string | null; origin: string | null; diveCert: string | null } | null;
+  transport: Transport[];
   payments: { id: string; amount: number; kind: PaymentKind; method: PaymentMethod; paidAt: string; reference: string | null; recordedBy: string | null }[];
 }
