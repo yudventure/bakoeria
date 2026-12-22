@@ -7,6 +7,7 @@ import { api } from "../api";
 import { useData } from "../data";
 import { WARNA_CHANNEL, WARNA_STATUS } from "../gaya";
 import KalenderKegiatan from "../kalender-kegiatan";
+import { LembarBukaTutup, TutupMalam } from "../kalender-tutup";
 import { ringkasTransport } from "@/lib/transport";
 import type { Pesanan } from "../tipe";
 import { cx, Galat, Kartu, Kosong, Label, Memuat, Pil, Tombol, useToast } from "../ui";
@@ -98,6 +99,7 @@ export default function Kalender() {
     return grup.sort((a, b) => a.dari.localeCompare(b.dari) || a.roomName.localeCompare(b.roomName));
   }, [pesanan, hari]);
   const [semuaTutup, setSemuaTutup] = useState(false);
+  const [lembarTutup, setLembarTutup] = useState(false);
 
   /** Antar jemput 7 hari ke depan, ditambah tanggal yang sedang dipilih. */
   const antarJemput = useMemo(() => {
@@ -156,7 +158,7 @@ export default function Kalender() {
       <div className="flex flex-wrap items-center justify-end gap-2">
         {bulan !== hari.slice(0, 7) && <Tombol kecil varian="hantu" onClick={() => { setBulan(hari.slice(0, 7)); setPilih(hari); }}>Kembali ke hari ini</Tombol>}
         {bolehLayar(akun.peran, "sinkron") && <Tombol varian="garis" disabled={sinkron} onClick={sinkronkan}>{sinkron ? "Menyinkronkan…" : "Sinkronkan OTA"}</Tombol>}
-        {catat && <Tombol varian="garis" onClick={() => bukaForm({ channel: "BLOCK", status: "BLOCKED", checkIn: pilih })}>Tutup kamar</Tombol>}
+        {catat && <Tombol varian="garis" onClick={() => setLembarTutup(true)}>Buka atau tutup kamar</Tombol>}
         {catat && <Tombol onClick={() => bukaForm({ checkIn: pilih >= hari ? pilih : hari })}>+ Pesanan</Tombol>}
       </div>
 
@@ -331,6 +333,7 @@ export default function Kalender() {
                 )}
               </div>
             ))}
+            <TutupMalam tanggal={pilih} bolehUbah={catat} />
             {aktivitas.kosong.length > 0 && (
               <div className="mt-4 border-t border-panel-garis pt-4">
                 <Label>Kosong</Label>
@@ -392,6 +395,7 @@ export default function Kalender() {
       </div>
 
       <KalenderKegiatan bulan={bulan} pilih={pilih} setPilih={setPilih} />
+      {lembarTutup && <LembarBukaTutup buka={lembarTutup} tutup={() => setLembarTutup(false)} awal={pilih >= hari ? pilih : hari} />}
     </div>
   );
 }

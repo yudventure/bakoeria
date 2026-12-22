@@ -3,7 +3,7 @@ import type { PoolConnection } from "mysql2/promise";
 
 import { idBaru, jalankan, kueri, transaksi, type Nilai } from "@/lib/db";
 import { bacaTransportJson, ringkasTransport, type Transport } from "@/lib/transport";
-import { kodeBooking, MENEMPATI, rincianHarga, type Channel, type PaymentKind, type PaymentMethod, type Status } from "@/lib/booking";
+import { kodeBooking, malam, MENEMPATI, rincianHarga, tambahHari, type Channel, type PaymentKind, type PaymentMethod, type Status } from "@/lib/booking";
 
 /**
  * Semua akses database untuk kamar, pesanan, tamu, dan pembayaran (MySQL).
@@ -222,6 +222,71 @@ async function tabrakan(k: K, roomId: string, masuk: string, keluar: string, kec
 async function kunciKamar(k: K, roomId: string) {
   const r = await kueri("SELECT id FROM rooms WHERE id = ? FOR UPDATE", [roomId], k);
   if (!r.length) throw new Error("Kamar tidak ditemukan.");
+}
+
+/**
+ * Buka atau tutup kamar per malam, seperti kalender Booking.com. Tiap malam
+ * dinilai sendiri: tutup menambah malam ke tutup manual (BLOCK), buka
+ * melepasnya. Tutup manual yang tersentuh disusun ulang menjadi rentang
+ * bersambung per alasan, jadi menutup lalu membuka satu malam di tengah
+ * rentang membelahnya dua. Malam yang terisi tamu tidak bisa ditutup, dan
+ * malam yang ditutup kalender OTA tidak bisa dibuka dari sini.
+ */
+export interface HasilTutup { roomId: string; tanggal: string; hasil: "ditutup" | "dibuka" | "sudah" | "terisi" | "ota" }
+export async function aturTutupKamar(o: { roomIds: string[]; malam: string[]; aksi: "tutup" | "buka"; alasan: string | null }, aktor: string | null): Promise<HasilTutup[]> {
+  const malamUrut = [...new Set(o.malam)].sort();
+  if (!malamUrut.length) return [];
+  const hasil: HasilTutup[] = [];
+  for (const roomId of [...new Set(o.roomIds)].sort()) {
+    await transaksi(async (k) => {
+      await kunciKamar(k, roomId);
+      const dari = malamUrut[0], sampai = tambahHari(malamUrut[malamUrut.length - 1], 1);
+      const lain = await kueri<{ id: string; code: string; check_in: unknown; check_out: unknown; status: string; channel: string; source: string; notes: string | null }>(
+        "SELECT id, code, check_in, check_out, status, channel, source, notes FROM bookings WHERE room_id = ? AND status IN (?) AND check_in < ? AND check_out > ? FOR UPDATE",
+        [roomId, MENEMPATI, sampai, dari],
+        k,
+      );
+      const tgl = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10);
+      const manual = lain.filter((b) => b.status === "BLOCKED" && b.channel === "BLOCK");
+      // Malam milik tutup manual yang tersentuh, beserta alasannya.
+      const malamManual = new Map<string, string | null>();
+      for (const b of manual) for (const m of malam(tgl(b.check_in), tgl(b.check_out))) malamManual.set(m, b.notes);
+      const terisi = (m: string) => lain.find((b) => !(b.status === "BLOCKED" && b.channel === "BLOCK") && tgl(b.check_in) <= m && m < tgl(b.check_out));
+      const baru = new Map(malamManual);
+      for (const m of malamUrut) {
+        const isi = terisi(m);
+        if (o.aksi === "tutup") {
+          if (malamManual.has(m)) hasil.push({ roomId, tanggal: m, hasil: "sudah" });
+          else if (isi) hasil.push({ roomId, tanggal: m, hasil: isi.status === "BLOCKED" ? "ota" : "terisi" });
+          else { baru.set(m, o.alasan?.trim() || null); hasil.push({ roomId, tanggal: m, hasil: "ditutup" }); }
+        } else if (malamManual.has(m)) { baru.delete(m); hasil.push({ roomId, tanggal: m, hasil: "dibuka" }); }
+        else hasil.push({ roomId, tanggal: m, hasil: isi?.status === "BLOCKED" ? "ota" : "sudah" });
+      }
+      if (!hasil.some((h) => h.roomId === roomId && (h.hasil === "ditutup" || h.hasil === "dibuka"))) return;
+      // Susun ulang: hapus tutup manual yang tersentuh, tulis rentang bersambung per alasan.
+      for (const b of manual) {
+        await jalankan("DELETE FROM bookings WHERE id = ?", [b.id], k);
+        await catatAudit(k, b.id, "hapus", aktor, { tutupKamar: o.aksi });
+      }
+      const urut = [...baru.keys()].sort();
+      for (let i = 0; i < urut.length; ) {
+        const awal = urut[i], catatan = baru.get(awal) ?? null;
+        let j = i;
+        while (j + 1 < urut.length && urut[j + 1] === tambahHari(urut[j], 1) && (baru.get(urut[j + 1]) ?? null) === catatan) j++;
+        let code = kodeBooking();
+        for (let c = 0; c < 5 && (await kueri("SELECT 1 FROM bookings WHERE code = ?", [code], k)).length; c++) code = kodeBooking();
+        const id = idBaru();
+        await jalankan(
+          "INSERT INTO bookings (id, code, room_id, check_in, check_out, channel, status, source, notes, created_by) VALUES (?, ?, ?, ?, ?, 'BLOCK', 'BLOCKED', 'MANUAL', ?, ?)",
+          [id, code, roomId, awal, tambahHari(urut[j], 1), catatan, aktor],
+          k,
+        );
+        await catatAudit(k, id, "buat", aktor, { tutupKamar: o.aksi, checkIn: awal, checkOut: tambahHari(urut[j], 1) });
+        i = j + 1;
+      }
+    });
+  }
+  return hasil;
 }
 
 export async function hargaOtomatis(roomId: string, masuk: string, keluar: string) {
