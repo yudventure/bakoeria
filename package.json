@@ -1,0 +1,27 @@
+{
+  "name": "bakoeria-dive-resort",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "echo Sudah dibangun di GitHub Actions - tidak ada yang perlu dibangun di sini",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.2",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "geoip-country": "5.0.202610310241",
+    "mysql2": "3.26.6",
+    "next": "16.5.3",
+    "nodemailer": "10.6.8",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  }
+}
