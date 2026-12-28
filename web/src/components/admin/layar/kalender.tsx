@@ -114,7 +114,7 @@ function KalenderCottage() {
         .filter((p) => p.checkIn <= t && t < p.checkOut)
         .sort((a, b) => (urutKamar.get(a.roomId) ?? 0) - (urutKamar.get(b.roomId) ?? 0) || a.id.localeCompare(b.id));
       const isi = new Set(di.filter((p) => MENEMPATI.includes(p.status) && p.status !== "BLOCKED").map((p) => p.roomId)).size;
-      return { t, diBulan: t.startsWith(bulan), di, isi, kapasitas: aktif, bentrok: di.some((p) => p.status === "CONFLICT") };
+      return { t, diBulan: t.startsWith(bulan), di, tamu: di.filter((p) => p.status !== "BLOCKED"), tutup: di.filter((p) => p.status === "BLOCKED"), isi, kapasitas: aktif, bentrok: di.some((p) => p.status === "CONFLICT") };
     });
   }, [awal, bulan, kamar, terlihat]);
 
@@ -134,7 +134,14 @@ function KalenderCottage() {
         akhir.ids.push(p.id);
       } else grup.push({ kunci: p.id, roomName: p.roomName, sumber, dari: p.checkIn, sampai: p.checkOut, ids: [p.id], catatan: p.source === "ICAL" ? null : p.notes });
     }
-    return grup.sort((a, b) => a.dari.localeCompare(b.dari) || a.roomName.localeCompare(b.roomName));
+    const gabung = new Map<string, (typeof grup)[number] & { kamar: string[] }>();
+    for (const g of grup) {
+      const k = [g.dari, g.sampai, g.sumber, g.catatan ?? ""].join("|");
+      const ada = gabung.get(k);
+      if (ada) { ada.kamar.push(g.roomName); ada.ids.push(...g.ids); }
+      else gabung.set(k, { ...g, kamar: [g.roomName] });
+    }
+    return [...gabung.values()].sort((a, b) => a.dari.localeCompare(b.dari) || a.roomName.localeCompare(b.roomName));
   }, [pesanan, hari]);
   const [semuaTutup, setSemuaTutup] = useState(false);
   const [lembarTutup, setLembarTutup] = useState(false);
@@ -273,7 +280,7 @@ function KalenderCottage() {
                     <span className={cx("grid h-6 min-w-6 place-items-center rounded-full text-[13px] font-bold", c.t === hari ? "bg-panel-utama text-white" : c.diBulan ? "text-panel-tinta" : "text-panel-redup")}>{Number(c.t.slice(8))}</span>
                     <Meter c={c} />
                     {catatanPada(catatan, c.t).length > 0 && <i className="size-1.5 rounded-full bg-emas-tua" aria-label="Ada catatan" />}
-                    <span className={cx("angka text-[10px]", c.bentrok ? "text-panel-merah" : "text-panel-redup")}>{c.diBulan && c.kapasitas ? `${c.isi}/${c.kapasitas}` : " "}</span>
+                    <span className={cx("angka text-[10px]", c.bentrok ? "text-panel-merah" : "text-panel-redup")}>{!c.diBulan || !c.kapasitas ? " " : c.tutup.length >= c.kapasitas ? "Tutup" : `${c.isi}/${c.kapasitas}`}</span>
                   </button>
                 ))}
               </div>
@@ -293,7 +300,7 @@ function KalenderCottage() {
                             ✎ {x.teks}
                           </button>
                         ))}
-                        {c.di.slice(0, PER_HARI).map((p) => {
+                        {c.tamu.slice(0, PER_HARI).map((p) => {
                           const n = jumlahMalam(p.checkIn, p.checkOut);
                           const ke = jumlahMalam(p.checkIn, c.t) + 1;
                           const w = warnaChip(p);
@@ -315,8 +322,13 @@ function KalenderCottage() {
                             </button>
                           );
                         })}
-                        {c.di.length > PER_HARI && (
-                          <button type="button" onClick={() => setPilih(c.t)} className="self-start rounded px-1 text-[11px] text-panel-redup underline decoration-dotted underline-offset-2 hover:text-panel-utama">+{c.di.length - PER_HARI} lagi</button>
+                        {c.tutup.length > 0 && (
+                          <button type="button" onClick={() => setPilih(c.t)} data-tutup-sel title={c.tutup.map((p) => p.roomName).join(", ")} className="flex w-full min-w-0 items-center gap-1.5 truncate rounded-[7px] bg-[repeating-linear-gradient(135deg,#e6e3db_0_5px,#f4f3ef_5px_10px)] px-1.5 py-1 text-left text-[10.5px] font-semibold text-panel-redup">
+                            <span className="truncate">{c.kapasitas > 0 && c.tutup.length >= c.kapasitas ? "Semua ditutup" : c.tutup.length === 1 ? `Ditutup ${c.tutup[0].roomName.replace(/^Cottage\s+/i, "")}` : `Ditutup ${c.tutup.length} kamar`}</span>
+                          </button>
+                        )}
+                        {c.tamu.length > PER_HARI && (
+                          <button type="button" onClick={() => setPilih(c.t)} className="self-start rounded px-1 text-[11px] text-panel-redup underline decoration-dotted underline-offset-2 hover:text-panel-utama">+{c.tamu.length - PER_HARI} lagi</button>
                         )}
                       </div>
                     </div>
@@ -333,12 +345,13 @@ function KalenderCottage() {
                   Kamar ditutup · {tutupDekat.length}
                   <span className="text-xs font-normal text-panel-redup">Bukan pesanan. Kamar tertutup di website dan OTA lain.</span>
                 </p>
-                <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-                  {(semuaTutup ? tutupDekat : tutupDekat.slice(0, 6)).map((g) => (
-                    <li key={g.kunci}>
+                <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1 sm:grid-cols-2">
+                  {(semuaTutup ? tutupDekat : tutupDekat.slice(0, 6)).map((g, i, tampil) => (
+                    <li key={g.kunci} className={tampil.length % 2 === 1 && i === tampil.length - 1 ? "sm:col-span-2" : ""}>
                       <button type="button" onClick={() => bukaPesanan(g.ids[0])} className="flex w-full items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm hover:bg-panel-latar">
                         <span className="min-w-0">
-                          <b className="block truncate">{g.roomName}</b>
+                          <b className="block truncate">{g.kamar.length > 1 ? `${g.kamar.length} kamar` : g.roomName}</b>
+                          {g.kamar.length > 1 && <span className="block truncate text-xs">{g.kamar.map((x) => x.replace(/^Cottage\s+/i, "")).join(", ")}</span>}
                           <span className="block truncate text-xs text-panel-redup">{tglPendek(g.dari)} sampai {tglPendek(g.sampai)} {g.sampai.slice(0, 4)} · {jumlahMalam(g.dari, g.sampai)} malam{g.catatan ? ` · ${g.catatan}` : ""}</span>
                         </span>
                         <span className="shrink-0 rounded-full bg-panel-lembut px-2 py-0.5 text-[11px] font-bold text-panel-redup">{g.sumber}</span>
@@ -361,13 +374,14 @@ function KalenderCottage() {
           </div>
         )}
 
-        <aside className="grid content-start gap-4">
+        <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4">
           <Kartu judul={pilih === hari ? "Hari ini" : tglPendek(pilih)} ket={`${aktivitas.kosong.length} kamar kosong malam itu`}>
+            {aktivitas.tiba.length + aktivitas.pulang.length + aktivitas.menginap.length === 0 && <p className="mb-4 text-sm text-panel-redup">Tidak ada tamu tiba, pulang, atau menginap.</p>}
             {[
               ["Tiba", aktivitas.tiba],
               ["Pulang", aktivitas.pulang],
               ["Menginap", aktivitas.menginap],
-            ].map(([judul, d]) => (
+            ].filter(([, d]) => (d as Pesanan[]).length > 0).map(([judul, d]) => (
               <div key={judul as string} className="mb-4 last:mb-0">
                 <Label>{judul as string} · {(d as Pesanan[]).length}</Label>
                 {(d as Pesanan[]).length === 0 ? (
@@ -465,7 +479,7 @@ function TamuBulan({ judul, daftar, tanpaNama: kosong, bisaIsi, onIsi, onBuka, h
       {daftar.length === 0 ? (
         <p className="mt-2 text-sm text-panel-redup">Belum ada tamu di bulan ini.</p>
       ) : (
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
           {tampil.map((p, i) => {
             const k = tanpaNama(p);
             const sendiri = tampil.length % 2 === 1 && i === tampil.length - 1;
@@ -535,7 +549,7 @@ function CatatanHari({ tanggal, daftar, bolehUbah, segarkan }: { tanggal: string
     <div className="mb-4 rounded-2xl bg-panel-emas-lembut/40 p-3" data-catatan-hari>
       <Label>Catatan · {daftar.length}</Label>
       {daftar.length > 0 && (
-        <ul className="mt-1.5 grid gap-1.5">
+        <ul className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-1.5">
           {daftar.map((c) => (
             <li key={c.id} className="rounded-xl bg-white px-3 py-2 text-sm">
               <span className={cx("block", c.penting && "font-bold text-panel-merah")}>{c.teks}</span>
@@ -599,7 +613,7 @@ function Pengingat({ hari, pesanan, catatan, antarJemput, tibaDekat, onBuka, onT
   const kotak = [
     tugas > 0 && (
       <Kotak key="tugas" judul="Perlu ditindak" n={tugas} ket="bentrok, tahanan, dan nama tamu" nada="kuning">
-        <ul className="grid gap-1.5">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
           {bentrok.map((p) => <Baris key={p.id} p={p} kiri="Bentrok" kanan={`${tglPendek(p.checkIn)} – ${tglPendek(p.checkOut)}`} />)}
           {tahanan.map((p) => <Baris key={p.id} p={p} kiri="Tahanan" kanan={p.holdExpiresAt ? `habis ${tglPendek(p.holdExpiresAt.slice(0, 10))} ${p.holdExpiresAt.slice(11, 16)}` : tglPendek(p.checkIn)} />)}
           {kosongNama.length > 0 && (
@@ -611,13 +625,13 @@ function Pengingat({ hari, pesanan, catatan, antarJemput, tibaDekat, onBuka, onT
       </Kotak>
     ),
     <Kotak key="tiba" judul="Tiba" n={tibaDekat.length} ket="7 hari ke depan">
-      <ul className="grid max-h-72 gap-1.5 overflow-y-auto">{tibaDekat.map((p) => <Baris key={p.id} p={p} kiri={kapan(p.checkIn)} kanan={p.transport.some((t) => t.arah === "jemput") ? "dijemput" : LABEL_CHANNEL[p.channel]} />)}</ul>
+      <ul className="grid max-h-72 grid-cols-[minmax(0,1fr)] gap-1.5 overflow-y-auto">{tibaDekat.map((p) => <Baris key={p.id} p={p} kiri={kapan(p.checkIn)} kanan={p.transport.some((t) => t.arah === "jemput") ? "dijemput" : LABEL_CHANNEL[p.channel]} />)}</ul>
     </Kotak>,
     <Kotak key="pulang" judul="Pulang" n={pulang.length} ket="7 hari ke depan">
-      <ul className="grid max-h-72 gap-1.5 overflow-y-auto">{pulang.map((p) => <Baris key={p.id} p={p} kiri={kapan(p.checkOut)} kanan={p.transport.some((t) => t.arah === "antar") ? "diantar" : undefined} />)}</ul>
+      <ul className="grid max-h-72 grid-cols-[minmax(0,1fr)] gap-1.5 overflow-y-auto">{pulang.map((p) => <Baris key={p.id} p={p} kiri={kapan(p.checkOut)} kanan={p.transport.some((t) => t.arah === "antar") ? "diantar" : undefined} />)}</ul>
     </Kotak>,
     <Kotak key="antar" judul="Antar jemput" n={antarJemput.filter((x) => !x.t.selesai).length} ket="perahu ke dan dari resort">
-      <ul className="grid max-h-72 gap-1.5 overflow-y-auto">
+      <ul className="grid max-h-72 grid-cols-[minmax(0,1fr)] gap-1.5 overflow-y-auto">
         {antarJemput.map(({ p, t }) => (
           <li key={`${p.id}-${t.id}`}>
             <button type="button" onClick={() => onBuka(p.id)} className={cx("w-full rounded-xl bg-white px-3 py-2 text-left text-sm hover:bg-panel-lembut", t.selesai && "opacity-60")}>
@@ -633,7 +647,7 @@ function Pengingat({ hari, pesanan, catatan, antarJemput, tibaDekat, onBuka, onT
       </ul>
     </Kotak>,
     <Kotak key="catatan" judul="Catatan" n={catatanDekat.length} ket="14 hari ke depan">
-      <ul className="grid max-h-72 gap-1.5 overflow-y-auto">
+      <ul className="grid max-h-72 grid-cols-[minmax(0,1fr)] gap-1.5 overflow-y-auto">
         {catatanDekat.map((c) => (
           <li key={c.id}>
             <button type="button" onClick={() => onTanggal(c.tanggal < hari ? hari : c.tanggal)} className="flex w-full items-baseline gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm hover:bg-panel-lembut">
@@ -648,7 +662,7 @@ function Pengingat({ hari, pesanan, catatan, antarJemput, tibaDekat, onBuka, onT
   return (
     <section className="mt-4 rounded-2xl bg-white px-4 py-4 ring-1 ring-panel-garis" aria-label="Pengingat" data-pengingat>
       <h2 className="text-[17px] font-bold">Pengingat</h2>
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
         {kotak.map((k, i) => <div key={i} className={kotak.length % 2 === 1 && i === kotak.length - 1 ? "md:col-span-2" : ""}>{k}</div>)}
       </div>
     </section>

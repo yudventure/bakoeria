@@ -61,12 +61,12 @@ export function TutupMalam({ tanggal, bolehUbah }: { tanggal: string; bolehUbah:
       <div className="flex items-center justify-between gap-2 px-1">
         <Label>Buka atau tutup malam {tglPendek(tanggal)}</Label>
       </div>
-      <ul className="mt-2 grid gap-1.5">
+      <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1.5">
         {daftar.map(({ k, s }) => (
-          <li key={k.id} className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-sm">
-            <span className="min-w-0">
+          <li key={k.id} className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-sm">
+            <span className="min-w-0 flex-1">
               <b className="block truncate">{k.name}</b>
-              <span className={cx("block truncate text-xs", s.jenis === "buka" ? "text-panel-hijau" : "text-panel-redup")}>
+              <span className={cx("line-clamp-2 break-words text-xs", s.jenis === "buka" ? "text-panel-hijau" : "text-panel-redup")}>
                 {s.jenis === "buka" ? "Terbuka untuk dijual" : s.jenis === "manual" ? `Ditutup${s.p?.notes ? `, ${s.p.notes}` : ""}` : s.jenis === "ota" ? `Ditutup di ${LABEL_CHANNEL[s.p!.channel]}` : `Terisi ${s.p!.guest?.name ?? s.p!.code}`}
               </span>
             </span>

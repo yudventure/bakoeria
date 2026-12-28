@@ -214,7 +214,7 @@ export default function KalenderKegiatan({ bulan, pilih, setPilih, tabs, judul, 
             {diPilih.filter((r) => cocokTab(tab, r)).length === 0 ? (
               <p className="mt-1 text-sm text-panel-redup">Belum ada reservasi.</p>
             ) : (
-              <ul className="mt-1 grid gap-1.5">
+              <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-1.5">
                 {diPilih.filter((r) => cocokTab(tab, r)).map((r) => (
                   <li key={r.id} className="rounded-xl bg-panel-latar px-3 py-2 text-sm">
                     <span className="flex items-center justify-between gap-2">
@@ -325,7 +325,7 @@ function PengingatKegiatan({ data, tabs, hari, nama, onPilih, diving }: { data: 
       {belum.length > 0 && (
         <div className="mt-3 rounded-xl bg-panel-kuning-lembut px-3 py-2.5">
           <p className="text-sm font-bold text-panel-kuning">{belum.length} tamu memesan diving, belum ada jadwal selam</p>
-          <ul className="mt-1 grid gap-1 sm:grid-cols-2">
+          <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-1 sm:grid-cols-2">
             {belum.map((p) => (
               <li key={p.id}>
                 <button type="button" onClick={() => bukaPesanan(p.id)} className="w-full truncate rounded-lg bg-white/70 px-2.5 py-1.5 text-left text-sm hover:bg-white">
@@ -339,11 +339,11 @@ function PengingatKegiatan({ data, tabs, hari, nama, onPilih, diving }: { data: 
       {perTanggal.size === 0 ? (
         <p className="mt-3 text-sm text-panel-redup">Belum ada reservasi dalam 7 hari ke depan.</p>
       ) : (
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
           {[...perTanggal.entries()].map(([t, daftar], i, semua) => (
             <li key={t} className={cx("rounded-xl bg-panel-latar px-3 py-2.5", semua.length % 2 === 1 && i === semua.length - 1 && "sm:col-span-2")}>
               <button type="button" onClick={() => onPilih(t)} className="text-sm font-bold hover:underline">{t === hari ? "Hari ini" : t === tambahHari(hari, 1) ? "Besok" : tglPanjang(t)}</button>
-              <ul className="mt-1 grid gap-0.5">
+              <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-0.5">
                 {daftar.map((r) => (
                   <li key={r.id} className="flex items-baseline justify-between gap-2 text-sm">
                     <span className="min-w-0 truncate"><b>{nama(r)}</b> <span className="text-panel-redup">· {label(r)} · {LABEL_SESI[r.session]}{r.roomName ? ` · ${r.roomName}` : ""}</span></span>
