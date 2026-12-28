@@ -8,6 +8,7 @@ import { useData } from "../data";
 import { WARNA_CHANNEL, WARNA_STATUS } from "../gaya";
 import KalenderKegiatan from "../kalender-kegiatan";
 import { LembarBukaTutup, TutupMalam } from "../kalender-tutup";
+import LembarIsiTamu, { tanpaNama } from "../lembar-isi-tamu";
 import { ringkasTransport } from "@/lib/transport";
 import type { Pesanan } from "../tipe";
 import { cx, Galat, Kartu, Kosong, Label, Memuat, Pil, Tombol, useToast } from "../ui";
@@ -100,6 +101,14 @@ export default function Kalender() {
   }, [pesanan, hari]);
   const [semuaTutup, setSemuaTutup] = useState(false);
   const [lembarTutup, setLembarTutup] = useState(false);
+  const [isiTamu, setIsiTamu] = useState(false);
+
+  /** Semua tamu yang menginap di bulan yang dilihat, urut tanggal datang, untuk daftar di bawah kalender. */
+  const tamuBulan = useMemo(
+    () => terlihat.filter((p) => p.status !== "BLOCKED" && p.checkIn < akhir && p.checkOut > awal).sort((a, b) => a.checkIn.localeCompare(b.checkIn) || a.roomName.localeCompare(b.roomName)),
+    [terlihat, awal, akhir],
+  );
+  const tanpaNamaBulan = tamuBulan.filter(tanpaNama).length;
 
   /** Antar jemput 7 hari ke depan, ditambah tanggal yang sedang dipilih. */
   const antarJemput = useMemo(() => {
@@ -158,6 +167,7 @@ export default function Kalender() {
       <div className="flex flex-wrap items-center justify-end gap-2">
         {bulan !== hari.slice(0, 7) && <Tombol kecil varian="hantu" onClick={() => { setBulan(hari.slice(0, 7)); setPilih(hari); }}>Kembali ke hari ini</Tombol>}
         {bolehLayar(akun.peran, "sinkron") && <Tombol varian="garis" disabled={sinkron} onClick={sinkronkan}>{sinkron ? "Menyinkronkan…" : "Sinkronkan OTA"}</Tombol>}
+        {catat && <Tombol varian="garis" onClick={() => setIsiTamu(true)}>Isi data tamu{tanpaNamaBulan ? ` · ${tanpaNamaBulan}` : ""}</Tombol>}
         {catat && <Tombol varian="garis" onClick={() => setLembarTutup(true)}>Buka atau tutup kamar</Tombol>}
         {catat && <Tombol onClick={() => bukaForm({ checkIn: pilih >= hari ? pilih : hari })}>+ Pesanan</Tombol>}
       </div>
@@ -250,17 +260,16 @@ export default function Kalender() {
                               key={p.id}
                               type="button"
                               onClick={() => bukaPesanan(p.id)}
-                              title={`${p.status === "BLOCKED" ? p.notes || "Ditutup" : p.guest?.name ?? p.code} · ${p.roomName} · ${LABEL_STATUS[p.status]} · ${p.checkIn} → ${p.checkOut}`}
+                              title={`${p.status === "BLOCKED" ? p.notes || "Ditutup" : p.guest?.name ?? p.code} · ${p.roomName} · ${LABEL_STATUS[p.status]} · ${p.checkIn} → ${p.checkOut}${n > 1 ? ` · malam ke-${ke} dari ${n}` : ""}`}
                               className={cx("flex w-full min-w-0 flex-col overflow-hidden rounded-[7px] px-1.5 py-1 text-left transition hover:brightness-95", w.kelas)}
                               style={w.gaya}
                             >
                               <span className="flex w-full min-w-0 items-center gap-1.5">
                                 <i className="h-3 w-[3px] shrink-0 rounded-sm" style={{ background: w.titik }} />
-                                <span className="min-w-0 flex-1 truncate text-[11.5px] font-semibold">{p.status === "BLOCKED" ? "Ditutup" : (p.guest?.name ?? p.code).replace(/\s*\(demo\)$/, "").split(" ")[0]}</span>
+                                <span className={cx("min-w-0 flex-1 truncate text-[11.5px] font-semibold", tanpaNama(p) && "italic opacity-80")}>{p.status === "BLOCKED" ? "Ditutup" : tanpaNama(p) ? "Tanpa nama" : namaChip(p.guest!.name)}</span>
                                 {p.transport.some((t) => t.tanggal === c.t) && <span className="shrink-0 text-[9.5px] font-bold text-panel-utama" title="Ada antar jemput perahu hari ini">{p.transport.find((t) => t.tanggal === c.t)!.arah === "jemput" ? "Jemput" : "Antar"}</span>}
-                                {n > 1 && <span className="angka shrink-0 text-[9.5px] opacity-70" title={`Malam ke-${ke} dari ${n}`}>{ke}/{n}</span>}
                               </span>
-                              <span className="truncate pl-2 text-[9.5px] opacity-75">{p.roomName}</span>
+                              <span className="truncate pl-2 text-[9.5px] opacity-75">{p.roomName.replace(/^Cottage\s+/i, "")}{p.pax ? ` · ${p.pax}` : ""}{n > 1 ? ` · ${ke}/${n}` : ""}</span>
                             </button>
                           );
                         })}
@@ -273,6 +282,7 @@ export default function Kalender() {
                 </div>
               </div>
             </div>
+            <TamuBulan judul={judulBulan} daftar={tamuBulan} tanpaNama={tanpaNamaBulan} bisaIsi={catat} onIsi={() => setIsiTamu(true)} onBuka={bukaPesanan} hari={hari} />
             {tutupDekat.length > 0 && (
               <div className="mt-4 rounded-2xl bg-panel-lembut px-4 py-3.5" aria-label="Kamar ditutup">
                 <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold">
@@ -395,6 +405,7 @@ export default function Kalender() {
       </div>
 
       <KalenderKegiatan bulan={bulan} pilih={pilih} setPilih={setPilih} />
+      {isiTamu && <LembarIsiTamu buka={isiTamu} tutup={() => setIsiTamu(false)} bulanAwal={bulan} />}
       {lembarTutup && <LembarBukaTutup buka={lembarTutup} tutup={() => setLembarTutup(false)} awal={pilih >= hari ? pilih : hari} />}
     </div>
   );
@@ -428,4 +439,64 @@ function warnaChip(p: Pesanan): { kelas: string; gaya?: React.CSSProperties; tit
     default:
       return { kelas: "text-panel-tinta", gaya: { background: `${w}1F` }, titik: w };
   }
+}
+
+/** Nama di kartu kalender: dua kata pertama, tanpa tanda demo. */
+const namaChip = (n: string) => n.replace(/\s*\(demo\)$/, "").split(/\s+/).slice(0, 2).join(" ");
+
+/**
+ * Daftar tamu yang menginap di bulan itu, di bawah kalender: nama, kamar,
+ * tanggal, jumlah tamu, negara, dan sumbernya. Pesanan OTA yang belum bernama
+ * ditandai dan bisa diisi sekaligus.
+ */
+function TamuBulan({ judul, daftar, tanpaNama: kosong, bisaIsi, onIsi, onBuka, hari }: { judul: string; daftar: Pesanan[]; tanpaNama: number; bisaIsi: boolean; onIsi: () => void; onBuka: (id: string) => void; hari: string }) {
+  const [semua, setSemua] = useState(false);
+  const AWAL = 12;
+  const tampil = semua ? daftar : daftar.slice(0, AWAL);
+  return (
+    <section className="mt-4 rounded-2xl bg-white px-4 py-4 ring-1 ring-panel-garis" aria-label="Tamu bulan ini" data-tamu-bulan>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="text-[17px] font-bold">Tamu {judul}</h2>
+        <span className="angka text-xs text-panel-redup">{daftar.length} pesanan · {daftar.reduce((n, p) => n + (p.pax ?? 0), 0)} tamu</span>
+        {kosong > 0 && bisaIsi && (
+          <button type="button" onClick={onIsi} className="ml-auto rounded-full bg-panel-kuning-lembut px-3 py-1 text-xs font-bold text-panel-kuning hover:brightness-95">{kosong} belum bernama, isi dari screenshot</button>
+        )}
+      </div>
+      {daftar.length === 0 ? (
+        <p className="mt-2 text-sm text-panel-redup">Belum ada tamu di bulan ini.</p>
+      ) : (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {tampil.map((p, i) => {
+            const k = tanpaNama(p);
+            const sendiri = tampil.length % 2 === 1 && i === tampil.length - 1;
+            return (
+              <li key={p.id} className={sendiri ? "sm:col-span-2" : ""}>
+                <button type="button" onClick={() => onBuka(p.id)} className={cx("flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left ring-1 transition hover:bg-panel-latar", k ? "bg-panel-kuning-lembut/40 ring-panel-kuning/30" : "bg-white ring-panel-garis")}>
+                  <span className="grid w-11 shrink-0 place-items-center rounded-lg bg-panel-lembut py-1 text-center leading-tight">
+                    <b className="angka text-[15px]">{Number(p.checkIn.slice(8))}</b>
+                    <span className="text-[10px] uppercase text-panel-redup">{BULAN_PANJANG[Number(p.checkIn.slice(5, 7)) - 1].slice(0, 3)}</span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <b className={cx("truncate", k && "text-panel-kuning")}>{k ? "Belum ada nama" : p.guest!.name}</b>
+                      {p.checkIn <= hari && hari < p.checkOut && <Pil nada="hijau" className="shrink-0">Menginap</Pil>}
+                      {p.status === "TENTATIVE" && <Pil nada="kuning" className="shrink-0">{LABEL_STATUS[p.status]}</Pil>}
+                      {p.status === "CONFLICT" && <Pil nada="merah" className="shrink-0">{LABEL_STATUS[p.status]}</Pil>}
+                    </span>
+                    <span className="angka block text-xs text-panel-redup">
+                      {p.roomName} · {tglPendek(p.checkIn)} – {tglPendek(p.checkOut)} · {jumlahMalam(p.checkIn, p.checkOut)} malam{p.pax ? ` · ${p.pax} tamu` : ""}{p.guest?.origin ? ` · ${p.guest.origin}` : ""}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs font-bold" style={{ color: WARNA_CHANNEL[p.channel] }}>{LABEL_CHANNEL[p.channel]}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {daftar.length > AWAL && (
+        <button type="button" onClick={() => setSemua(!semua)} className="mt-2 text-xs font-bold text-panel-utama underline">{semua ? "Tampilkan lebih sedikit" : `Lihat ${daftar.length - AWAL} tamu lainnya`}</button>
+      )}
+    </section>
+  );
 }

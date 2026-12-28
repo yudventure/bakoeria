@@ -118,3 +118,74 @@ export async function bacaScreenshotOta(gambar: Buffer[]): Promise<HasilBacaOta>
     permintaan: str("permintaan", 600), jamTiba: jam && /^([01]\d|2[0-3]):[0-5]\d$/.test(jam) ? jam : null, transport: str("transport", 400), catatan: str("catatan", 400),
   };
 }
+
+/* ---------- Daftar reservasi: banyak tamu sekaligus ---------- */
+
+export const MAKS_GAMBAR_DAFTAR = 8;
+
+const SKEMA_DAFTAR = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    reservasi: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          nomor: { ...s, description: "Nomor reservasi di OTA" },
+          nama: { ...s, description: "Nama tamu atau pemesan" },
+          negara: { ...s, description: "Negara tamu dalam bahasa Inggris" },
+          mulai: { type: "string", description: "Tanggal check-in YYYY-MM-DD" },
+          selesai: { type: "string", description: "Tanggal check-out YYYY-MM-DD" },
+          unit: { ...s, description: "Tipe atau nama kamar seperti tertulis" },
+          kamar: { ...i, description: "Jumlah kamar dalam reservasi ini" },
+          dewasa: { ...i, description: "Jumlah tamu dewasa, atau jumlah tamu kalau tidak dipisah" },
+          anak: { ...i, description: "Jumlah anak" },
+          harga: { ...n, description: "Total harga reservasi, angka saja" },
+          komisi: { ...n, description: "Komisi OTA, angka saja" },
+          mataUang: { ...s, description: "Kode mata uang harga, misalnya IDR, EUR, USD" },
+          status: { type: "string", enum: ["ok", "batal", "tidak-datang"], description: "batal kalau dibatalkan, tidak-datang kalau no-show, selain itu ok" },
+          catatan: { ...s, description: "Permintaan khusus atau jam tiba, singkat" },
+        },
+        required: ["nomor", "nama", "negara", "mulai", "selesai", "unit", "kamar", "dewasa", "anak", "harga", "komisi", "mataUang", "status", "catatan"],
+      },
+    },
+  },
+  required: ["reservasi"],
+};
+
+/**
+ * Membaca daftar reservasi (screenshot daftar Reservasi extranet, aplikasi
+ * Pulse, email, atau teks yang ditempel) menjadi banyak baris sekaligus.
+ * Tahun yang tidak tertulis ditebak dari hari ini: tanggal terdekat yang masuk akal.
+ */
+export async function bacaDaftarReservasi(gambar: Buffer[], teks: string | null, hariIni: string): Promise<Record<string, unknown>[]> {
+  const isi: Anthropic.Beta.BetaContentBlockParam[] = [];
+  for (const g of gambar) {
+    const media = jenisGambar(g);
+    if (!media) throw new GalatBaca("Screenshot harus JPG, PNG, WebP, atau GIF.");
+    isi.push({ type: "image", source: { type: "base64", media_type: media, data: g.toString("base64") } });
+  }
+  if (teks) isi.push({ type: "text", text: `<teks_reservasi>\n${teks}\n</teks_reservasi>` });
+  isi.push({ type: "text", text: `Hari ini ${hariIni}. Salin setiap reservasi yang terlihat, satu baris per reservasi. Kalau tahun tidak tertulis, pakai tahun yang membuat tanggalnya paling dekat dengan hari ini.` });
+
+  const client = new Anthropic({ timeout: 110_000 });
+  const r = await client.beta.messages.create({
+    model: "claude-opus-5-5",
+    max_tokens: 16000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "low", format: { type: "json_schema", schema: SKEMA_DAFTAR } },
+    system: `${PETUNJUK}\nIsi yang diberikan adalah daftar reservasi. Telepon, email, dan alamat tamu tidak perlu disalin.`,
+    messages: [{ role: "user", content: isi }],
+  });
+  if (r.stop_reason === "refusal") throw new GalatBaca("Daftar ini tidak bisa dibaca. Isi nama tamu secara manual.");
+  const keluaran = r.content.find((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")?.text ?? "";
+  try {
+    const o = JSON.parse(keluaran) as { reservasi?: unknown };
+    return Array.isArray(o.reservasi) ? (o.reservasi.filter((x) => x && typeof x === "object") as Record<string, unknown>[]).slice(0, 300) : [];
+  } catch {
+    throw new GalatBaca(r.stop_reason === "max_tokens" ? "Daftarnya terlalu panjang sekali baca. Bagi menjadi beberapa screenshot." : "Hasil bacaan tidak lengkap. Coba lagi.");
+  }
+}
