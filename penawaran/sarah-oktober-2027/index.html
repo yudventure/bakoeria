@@ -155,6 +155,14 @@ h3{font-size:12.5pt}
 .h6 .kontak .logo{height:20mm}
 .h6 .halus{margin-top:2.6mm}
 .h6 .tarif div{padding:2.6mm 3.4mm}
+.opsi.tiga{grid-template-columns:repeat(3,1fr);gap:2.6mm}
+.opsi.tiga .kotak{padding:3mm 3.2mm}
+.opsi.tiga .kotak h4{font-size:9pt}
+.opsi.tiga .ln{flex-direction:column;gap:.6mm}
+.banding.tiga{grid-template-columns:repeat(3,1fr);gap:3mm}
+.banding.tiga .b{padding:4mm 4mm}
+.banding.tiga .b .besar{font-size:16pt}
+.banding .b.b3{background:var(--toska)}
 </style>
 </head>
 <body>
@@ -292,7 +300,7 @@ h3{font-size:12.5pt}
 
   <div class="kel">
     <h3>Getting here, choose one</h3>
-    <div class="opsi">
+    <div class="opsi tiga">
       <div class="kotak">
         <span class="label">Option A</span>
         <h4>Private speedboat from Sorong</h4>
@@ -304,16 +312,21 @@ h3{font-size:12.5pt}
         <div class="ln"><span>Our speedboat Waisai to the resort and back<i>IDR 3,000,000 each way, paid to Bakoeria</i></span><b>IDR 6,000,000</b></div>
         <div class="ln"><span>Plus the fast ferry from Sorong and taxis to the port<i>Not included, see the prices below</i></span><b></b></div>
       </div>
+      <div class="kotak">
+        <span class="label">Option C</span>
+        <h4>Fast ferry and our longboat from Waisai</h4>
+        <div class="ln"><span>Two wooden longboats, Waisai to the resort and back<i>Up to 5 people each, IDR 2,000,000 return per boat, paid to Bakoeria. Calm seas only, as October usually is</i></span><b>IDR 4,000,000</b></div>
+        <div class="ln"><span>Plus the ferry and taxis, as in Option B<i>Not included, see below</i></span><b></b></div>
+      </div>
     </div>
   </div>
 
   <div class="kel">
     <h3>Not included in our price</h3>
     <div class="rinci">
-      <div class="r hangat"><div><div class="n">Raja Ampat tourism levy, four foreign adults</div><div class="k">IDR 1,000,000 plus IDR 100,000 service per person, arranged through thedampier.com. Children under 12 free</div></div><div><div class="h">IDR 4,400,000</div><div class="e">about €224</div></div></div>
-      <div class="r hangat"><div><div class="n">Marine park PIN card, four foreign adults</div><div class="k">IDR 1,000,000 plus IDR 100,000 service per person, arranged through thedampier.com. Valid 12 months, children under 12 free</div></div><div><div class="h">IDR 4,400,000</div><div class="e">about €224</div></div></div>
-      <div class="r hangat"><div><div class="n">Fast ferry Sorong to Waisai and back, economy, six people (Option B)</div><div class="k">IDR 237,000 there and IDR 230,000 back per person at the adult fare, children may pay less. VIP class IDR 337,000 and IDR 330,000, IDR 4,002,000 for six. Daily at 09:00 and 14:00, about 2 hours</div></div><div><div class="h">IDR 2,802,000</div><div class="e">about €143</div></div></div>
-      <div class="r hangat"><div><div class="n">Two taxis between Sorong airport and the ferry port, both ways (Option B)</div><div class="k">About IDR 150,000 per car each way, paid to the driver</div></div><div><div class="h">about IDR 600,000</div><div class="e">about €31</div></div></div>
+      <div class="r hangat"><div><div class="n">Raja Ampat tourism levy and marine park PIN card, four foreign adults</div><div class="k">Each IDR 1,000,000 plus IDR 100,000 service per person, IDR 2,200,000 per adult in all, arranged through thedampier.com. Children under 12 free</div></div><div><div class="h">IDR 8,800,000</div><div class="e">about €449</div></div></div>
+      <div class="r hangat"><div><div class="n">Fast ferry Sorong to Waisai and back, economy, six people (Options B and C)</div><div class="k">IDR 237,000 there and IDR 230,000 back per person at the adult fare, children may pay less. VIP class IDR 337,000 and IDR 330,000, IDR 4,002,000 for six. Daily at 09:00 and 14:00, about 2 hours</div></div><div><div class="h">IDR 2,802,000</div><div class="e">about €143</div></div></div>
+      <div class="r hangat"><div><div class="n">Two taxis between Sorong airport and the ferry port, both ways (Options B and C)</div><div class="k">About IDR 150,000 per car each way, paid to the driver</div></div><div><div class="h">about IDR 600,000</div><div class="e">about €31</div></div></div>
     </div>
   </div>
   <div class="catatan-biru">Each extra diver adds IDR 2,700,000 a day, and fun dives need at least two licensed divers. A snorkelling guide can join any trip for IDR 200,000. Please bring cash from Sorong for anything extra, as there are no ATMs in the village.</div>
@@ -324,20 +337,27 @@ h3{font-size:12.5pt}
 <section class="hal h6">
   <span class="pil label">Side by side</span>
   <h2>Your total, for the family</h2>
-  <div class="banding" style="margin-top:4mm">
+  <div class="banding tiga" style="margin-top:4mm">
     <div class="b">
       <span class="label">Option A</span>
       <h4>Private speedboat from Sorong</h4>
       <div class="besar">IDR 68,500,000</div>
-      <div class="kcl">about €3,495, paid to Bakoeria for your stay, trips, dives and transfers</div>
-      <div class="semua">Not included: the tourism levy and marine park card, IDR 8,800,000. With them, <b>IDR 77,300,000 in all</b>, about €3,944</div>
+      <div class="kcl">about €3,495, paid to Bakoeria</div>
+      <div class="semua">Not included: levy and marine park card, IDR 8,800,000. With them, <b>IDR 77,300,000</b>, about €3,944</div>
     </div>
     <div class="b b2">
       <span class="label">Option B</span>
       <h4>Fast ferry and our speedboat</h4>
       <div class="besar">IDR 58,500,000</div>
-      <div class="kcl">about €2,985, paid to Bakoeria for your stay, trips, dives and the Waisai boat</div>
-      <div class="semua">Not included: the ferry, taxis, tourism levy and marine park card, about IDR 12,202,000 with an economy ferry. With them, <b>about IDR 70,702,000 in all</b>, about €3,607</div>
+      <div class="kcl">about €2,985, paid to Bakoeria</div>
+      <div class="semua">Not included: economy ferry, taxis, levy and marine park card, about IDR 12,202,000. With them, <b>about IDR 70,702,000</b>, about €3,607</div>
+    </div>
+    <div class="b b3">
+      <span class="label">Option C</span>
+      <h4>Fast ferry and our longboats</h4>
+      <div class="besar">IDR 56,500,000</div>
+      <div class="kcl">about €2,883, paid to Bakoeria</div>
+      <div class="semua">Not included: the same as Option B, about IDR 12,202,000. With them, <b>about IDR 68,702,000</b>, about €3,505</div>
     </div>
   </div>
 
@@ -367,7 +387,7 @@ h3{font-size:12.5pt}
   <div class="h-kecil">Next steps</div>
   <div class="langkah">
     <div>Confirm your dates, and tell us how many of you will dive.</div>
-    <div>Choose Option A or B, and send your flight times to and from Sorong.</div>
+    <div>Choose Option A, B or C, and send your flight times to and from Sorong.</div>
     <div>Book your two cottages on bakoeria.com or thedampier.com, at the rate you prefer.</div>
     <div>Tell us which trips and dives you would like and any dietary needs, and we add them to your booking.</div>
   </div>
