@@ -8,6 +8,7 @@ import { hitungTambahan } from "@/lib/tambahan-pesan";
 import { asalKunjungan, lacakIklan } from "@/lib/iklan-klien";
 import { hariIniWit, jumlahMalam, rupiah, tambahHari } from "@/lib/booking";
 import { KAMUS, tglBahasa, type Bahasa } from "@/lib/kamus";
+import { tautanAirbnb, tautanBooking, tautanDampier, type PilihanTamu } from "@/lib/mitra-pesan";
 
 interface Opsi {
   id: string;
@@ -521,8 +522,45 @@ export default function Pemesanan({ wa, aktif, bahasa, perahu = [], paket = [], 
         {kiri}
         {!selesai && !hasilBayar && sedia.buka && <p data-buka className="mb-3 rounded-2xl bg-busa px-4 py-3 text-sm font-semibold text-malam">{t.bukaInfo(tgl_(sedia.buka))}</p>}
         {!selesai && !hasilBayar && <KalenderSedia bahasa={bahasa} sisa={pilih ? sedia.jenis[pilih] ?? {} : sedia.sisa} awal={sedia.awal} akhir={sedia.akhir} masuk={tgl.masuk} keluar={tgl.keluar} pilih={(masuk, keluar) => ubahTgl({ masuk, keluar })} />}
+        {!selesai && !hasilBayar && <MitraPesan teks={t.mitra} pilihan={{ masuk: tgl.masuk, keluar: tgl.keluar, dewasa: tamu.dewasa, anak: tamu.anak, balita: tamu.balita, cottage: pilih, bahasa: bahasa === "id" ? "id" : "en" }} />}
       </div>
       <div className="muncul">{isiHasilBayar ?? isiSelesai ?? isiForm}</div>
+    </div>
+  );
+}
+
+/**
+ * Mitra pemesanan di bawah kalender: DAMPIER, Booking.com, dan Airbnb. Tiap
+ * tombol membuka pemesanannya di tab baru dengan tanggal dan tamu yang sudah
+ * dipilih di sini.
+ */
+function MitraPesan({ teks, pilihan }: { teks: (typeof KAMUS)["en"]["form"]["mitra"]; pilihan: PilihanTamu }) {
+  const daftar = [
+    { kunci: "dampier", judul: teks.dampier, ket: teks.dampierKet, url: tautanDampier(pilihan), latar: "#34468D", logo: "/brand/mitra/dampier-mark-white.webp", pas: "p-[7px]" },
+    { kunci: "booking", judul: teks.booking, ket: teks.bookingKet, url: tautanBooking(pilihan), latar: "#003A9A", logo: "/brand/mitra/booking.svg", pas: "p-0" },
+    { kunci: "airbnb", judul: teks.airbnb, ket: teks.airbnbKet, url: tautanAirbnb(pilihan), latar: "#FF5A5F", logo: "/brand/mitra/airbnb.svg", pas: "p-0" },
+  ];
+  return (
+    <div className="mt-5 rounded-[24px] bg-white/85 p-4 shadow-[0_10px_30px_-18px_rgba(15,40,70,.35)] ring-1 ring-malam/10 sm:p-5" data-mitra-pesan>
+      <p className="font-display text-[22px] leading-tight">{teks.judul}</p>
+      <p className="mt-1 text-[13px] text-malam/60">{teks.ket}</p>
+      <ul className="mt-3 grid gap-2">
+        {daftar.map((m) => (
+          <li key={m.kunci}>
+            <a href={m.url} target="_blank" rel="noopener" data-mitra={m.kunci} className="group flex items-center gap-3 rounded-2xl bg-white px-3 py-2.5 ring-1 ring-malam/10 transition hover:ring-[#0F6490]/40 hover:shadow-sm">
+              <span className={`grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl ${m.pas}`} style={{ background: m.latar }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={m.logo} alt="" className="size-full object-contain" loading="lazy" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <b className="block text-[14.5px] text-malam">{m.judul}</b>
+                <span className="block text-xs text-malam/55">{m.ket}</span>
+              </span>
+              <span aria-hidden className="text-lg text-malam/40 transition group-hover:translate-x-0.5 group-hover:text-[#0F6490]">↗</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
