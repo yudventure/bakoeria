@@ -256,7 +256,7 @@ function KalenderCottage() {
         {saring.length > 0 && <button type="button" onClick={() => setSaring([])} className="px-2 text-sm font-bold text-panel-redup underline">Semua sumber</button>}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_21rem]">
         {kamar.length === 0 ? (
           <Kartu><Kosong judul="Belum ada kamar" isi="Tambahkan cottage di menu Kamar & tarif dulu." /></Kartu>
         ) : (
@@ -286,10 +286,10 @@ function KalenderCottage() {
               </div>
 
               {/* Layar lebar: tiap tanggal memuat kartu tamu yang menginap malam itu. */}
-              <div className="hidden overflow-x-auto sm:block">
-                <div className="grid min-w-[700px] grid-cols-7">
+              <div className="hidden sm:block">
+                <div className="grid grid-cols-7">
                   {sel.map((c) => (
-                    <div key={c.t} className={cx("relative min-h-[126px] border-b border-r border-panel-garis/70 px-2 py-2", !c.diBulan && "bg-panel-latar/70 opacity-60", c.bentrok && "bg-panel-merah-lembut", c.t === hari && "bg-panel-emas-lembut/50", pilih === c.t && "outline outline-2 -outline-offset-2 outline-emas-tua")}>
+                    <div key={c.t} className={cx("relative min-h-[126px] min-w-0 border-b border-r border-panel-garis/70 px-1 py-2 2xl:px-2", !c.diBulan && "bg-panel-latar/70 opacity-60", c.bentrok && "bg-panel-merah-lembut", c.t === hari && "bg-panel-emas-lembut/50", pilih === c.t && "outline outline-2 -outline-offset-2 outline-emas-tua")}>
                       <button type="button" onClick={() => setPilih(c.t)} aria-pressed={pilih === c.t} title="Lihat semua pesanan pada tanggal ini" className="flex w-full items-center justify-between rounded-lg px-1 py-0.5 text-left hover:bg-panel-lembut">
                         <span className={cx("grid h-[26px] min-w-[26px] place-items-center rounded-full text-[13px]", c.t === hari ? "bg-panel-utama font-bold text-white" : "font-medium")}>{Number(c.t.slice(8))}</span>
                         {c.diBulan && c.kapasitas > 0 && <span className={cx("angka text-[10.5px]", c.isi >= c.kapasitas ? "font-bold text-panel-merah" : "text-panel-redup")}>{c.isi}/{c.kapasitas}</span>}
@@ -597,7 +597,7 @@ function Pengingat({ hari, pesanan, catatan, antarJemput, tibaDekat, onBuka, onT
 
   const Kotak = ({ judul, n, ket, children, nada }: { judul: string; n: number; ket: string; children: React.ReactNode; nada?: "kuning" }) => (
     <div className={cx("rounded-2xl p-3.5", nada === "kuning" ? "bg-panel-kuning-lembut/50" : "bg-panel-latar")}>
-      <p className="flex items-baseline gap-2 text-sm font-bold">{judul} <span className="angka rounded-full bg-white px-2 text-xs">{n}</span><span className="text-xs font-normal text-panel-redup">{ket}</span></p>
+      <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold"><span className="whitespace-nowrap">{judul}</span> <span className="angka rounded-full bg-white px-2 text-xs">{n}</span><span className="text-xs font-normal text-panel-redup">{ket}</span></p>
       <div className="mt-2">{n === 0 ? <p className="text-sm text-panel-redup">Tidak ada.</p> : children}</div>
     </div>
   );
