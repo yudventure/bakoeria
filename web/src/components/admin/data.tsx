@@ -5,6 +5,9 @@ import { api, GalatApi } from "./api";
 import type { AkunSaya, Kamar, Pesanan } from "./tipe";
 import { bolehLayar, type Layar } from "@/lib/peran";
 
+export type SubKalender = "cottage" | "kegiatan" | "diving";
+export const SUB_KALENDER: SubKalender[] = ["cottage", "kegiatan", "diving"];
+
 interface Data {
   akun: AkunSaya;
   kamar: Kamar[];
@@ -23,6 +26,9 @@ interface Data {
   formAwal: Partial<Pesanan> | null | undefined;
   layar: Layar;
   keLayar: (l: Layar) => void;
+  /** Submenu Kalender: cottage (utama), kegiatan, atau diving. */
+  subKalender: SubKalender;
+  keKalender: (s: SubKalender) => void;
 }
 
 const K = createContext<Data | null>(null);
@@ -41,6 +47,7 @@ export function PenyediaData({ akun, children, layarAwal }: { akun: AkunSaya; ch
   const [pesananTerbuka, bukaPesanan] = useState<string | null>(null);
   const [formAwal, setFormAwal] = useState<Partial<Pesanan> | null | undefined>(undefined);
   const [layar, setLayar] = useState<Layar>(layarAwal);
+  const [subKalender, setSubKalender] = useState<SubKalender>("cottage");
   const sedang = useRef(false);
 
   const muat = useCallback(async () => {
@@ -77,6 +84,10 @@ export function PenyediaData({ akun, children, layarAwal }: { akun: AkunSaya; ch
       /* Tautan dari email pesanan baru: #pesanan=<id> membuka laci pesanan itu. */
       const m = /^pesanan=([A-Za-z0-9_-]{4,40})$/.exec(h);
       if (m && bolehLayar(akun.peran, "pesanan")) { setLayar("pesanan"); bukaPesanan(m[1]); history.replaceState(null, "", "#pesanan"); return; }
+      /* #kalender-kegiatan dan #kalender-diving membuka submenu Kalender. */
+      const sub = /^kalender-(kegiatan|diving)$/.exec(h);
+      if (sub && bolehLayar(akun.peran, "kalender")) { setLayar("kalender"); setSubKalender(sub[1] as SubKalender); return; }
+      if (h === "kalender") setSubKalender("cottage");
       if (h && bolehLayar(akun.peran, h as Layar)) setLayar(h as Layar);
     };
     dariHash();
@@ -87,6 +98,14 @@ export function PenyediaData({ akun, children, layarAwal }: { akun: AkunSaya; ch
   const keLayar = useCallback((l: Layar) => {
     setLayar(l);
     if (window.location.hash.slice(1) !== l) history.pushState(null, "", "#" + l);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const keKalender = useCallback((s: SubKalender) => {
+    setLayar("kalender");
+    setSubKalender(s);
+    const h = s === "cottage" ? "kalender" : `kalender-${s}`;
+    if (window.location.hash.slice(1) !== h) history.pushState(null, "", "#" + h);
     window.scrollTo({ top: 0 });
   }, []);
 
@@ -108,8 +127,10 @@ export function PenyediaData({ akun, children, layarAwal }: { akun: AkunSaya; ch
       formAwal,
       layar,
       keLayar,
+      subKalender,
+      keKalender,
     }),
-    [akun, kamar, pesanan, memuat, galat, tanpaDb, muat, pesananTerbuka, formAwal, layar, keLayar],
+    [akun, kamar, pesanan, memuat, galat, tanpaDb, muat, pesananTerbuka, formAwal, layar, keLayar, subKalender, keKalender],
   );
   return <K.Provider value={nilai}>{children}</K.Provider>;
 }

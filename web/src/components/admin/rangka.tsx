@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { hariIniWit, LABEL_STATUS } from "@/lib/booking";
 import { LABEL_PERAN, layarUntuk, type Layar } from "@/lib/peran";
-import { useData } from "./data";
+import { SUB_KALENDER, useData, type SubKalender } from "./data";
 import { cx } from "./ui";
 
 export const LABEL_LAYAR: Record<Layar, string> = {
@@ -49,6 +49,8 @@ export const IKON: Record<Layar, string> = {
   pengaturan: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
 };
 
+const LABEL_SUB: Record<SubKalender, string> = { cottage: "Cottage & catatan", kegiatan: "Snorkeling & kayak", diving: "Diving" };
+
 export const Ikon = ({ d, className }: { d: string; className?: string }) => (
   <svg viewBox="0 0 24 24" className={cx("size-5 shrink-0", className)} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={d} />
@@ -56,7 +58,8 @@ export const Ikon = ({ d, className }: { d: string; className?: string }) => (
 );
 
 function Menu({ tutup }: { tutup?: () => void }) {
-  const { akun, layar, keLayar } = useData();
+  const { akun, layar, keLayar, subKalender, keKalender } = useData();
+  const [bukaKal, setBukaKal] = useState(true);
   const boleh = layarUntuk(akun.peran);
   return (
     <nav aria-label="Menu dashboard" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
@@ -71,9 +74,15 @@ function Menu({ tutup }: { tutup?: () => void }) {
                 <li key={l}>
                   <button
                     onClick={() => {
+                      if (l === "kalender") {
+                        if (layar === "kalender") setBukaKal((x) => !x);
+                        else { setBukaKal(true); keKalender("cottage"); }
+                        return;
+                      }
                       keLayar(l);
                       tutup?.();
                     }}
+                    aria-expanded={l === "kalender" ? bukaKal : undefined}
                     aria-current={layar === l ? "page" : undefined}
                     className={cx(
                       "flex w-full min-w-0 items-center gap-3 rounded-full px-4 py-2.5 text-left text-[15px] font-bold transition",
@@ -81,8 +90,29 @@ function Menu({ tutup }: { tutup?: () => void }) {
                     )}
                   >
                     <Ikon d={IKON[l]} className={layar === l ? "text-emas" : "text-panel-redup"} />
-                    <span className="min-w-0 truncate">{LABEL_LAYAR[l]}</span>
+                    <span className="min-w-0 flex-1 truncate">{LABEL_LAYAR[l]}</span>
+                    {l === "kalender" && <span aria-hidden className={cx("text-xs transition", bukaKal ? "rotate-180" : "")}>⌄</span>}
                   </button>
+                  {l === "kalender" && bukaKal && (
+                    <ul className="mt-1 grid gap-0.5 pl-9" aria-label="Submenu kalender">
+                      {SUB_KALENDER.map((s) => {
+                        const aktif = layar === "kalender" && subKalender === s;
+                        return (
+                          <li key={s}>
+                            <button
+                              type="button"
+                              onClick={() => { keKalender(s); tutup?.(); }}
+                              aria-current={aktif ? "page" : undefined}
+                              data-sub-kalender={s}
+                              className={cx("w-full rounded-full px-3.5 py-2 text-left text-[14px] transition", aktif ? "bg-panel-lembut font-bold text-panel-utama ring-1 ring-panel-utama/30" : "text-panel-tinta hover:bg-panel-lembut")}
+                            >
+                              {LABEL_SUB[s]}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ul>

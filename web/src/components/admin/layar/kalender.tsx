@@ -1,23 +1,57 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { catatanPada, MAKS_TEKS_CATATAN, type CatatanKalender } from "@/lib/catatan-kalender";
 import { adalahTutup, BULAN_PANJANG, CHANNEL, hariIniWit, jumlahMalam, LABEL_CHANNEL, LABEL_STATUS, malam, MENEMPATI, rupiah, tambahHari, tglPendek, type Channel } from "@/lib/booking";
 import { bolehCatat, bolehLayar, lihatRupiah } from "@/lib/peran";
 import { api } from "../api";
 import { useData } from "../data";
 import { WARNA_CHANNEL, WARNA_STATUS } from "../gaya";
-import KalenderKegiatan from "../kalender-kegiatan";
+import KalenderKegiatan, { TAB_DIVING, TAB_KEGIATAN } from "../kalender-kegiatan";
 import { LembarBukaTutup, TutupMalam } from "../kalender-tutup";
 import LembarIsiTamu, { tanpaNama } from "../lembar-isi-tamu";
-import { ringkasTransport } from "@/lib/transport";
+import { ringkasTransport, type Transport } from "@/lib/transport";
 import type { Pesanan } from "../tipe";
-import { cx, Galat, Kartu, Kosong, Label, Memuat, Pil, Tombol, useToast } from "../ui";
+import { cx, Galat, Kartu, Kosong, Label, masukan, Memuat, Pil, Tombol, useToast } from "../ui";
 
 const HARI = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 const PER_HARI = 4;
 const TAMPIL = (p: Pesanan) => !["CANCELLED", "NO_SHOW"].includes(p.status);
 
+/** Menu Kalender punya tiga submenu: cottage dengan catatan, snorkeling dan kayak, dan diving. */
 export default function Kalender() {
+  const { subKalender } = useData();
+  if (subKalender === "kegiatan") return <KalenderSub key="kegiatan" tabs={TAB_KEGIATAN} judul="Snorkeling & kayak" ket="Snorkeling trip, kayak, alat snorkeling, dan paddle board per sesi. Snorkeling trip memakai kursi perahu selam yang sama dengan diving." />;
+  if (subKalender === "diving") return <KalenderSub key="diving" tabs={TAB_DIVING} judul="Diving" ket="Jadwal selam per sesi pagi, siang, dan sore, dengan kursi perahu selam." />;
+  return <KalenderCottage />;
+}
+
+function KalenderSub({ tabs, judul, ket }: { tabs: typeof TAB_KEGIATAN; judul: string; ket: string }) {
+  const hari = hariIniWit();
+  const [bulan, setBulan] = useState(hari.slice(0, 7));
+  const [pilih, setPilih] = useState(hari);
+  const geser = (n: number) => {
+    const d = new Date(bulan + "-01T00:00:00Z");
+    d.setUTCMonth(d.getUTCMonth() + n);
+    setBulan(d.toISOString().slice(0, 7));
+  };
+  const pilihTanggal = (t: string) => { setPilih(t); if (!t.startsWith(bulan)) setBulan(t.slice(0, 7)); };
+  return (
+    <div className="grid gap-5">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex gap-1.5">
+          <button type="button" onClick={() => geser(-1)} className="grid size-9 place-items-center rounded-xl bg-white ring-1 ring-panel-garis hover:bg-panel-lembut" aria-label="Bulan sebelumnya">‹</button>
+          <button type="button" onClick={() => geser(1)} className="grid size-9 place-items-center rounded-xl bg-white ring-1 ring-panel-garis hover:bg-panel-lembut" aria-label="Bulan berikutnya">›</button>
+        </div>
+        <p className="text-[22px] font-bold">{BULAN_PANJANG[Number(bulan.slice(5)) - 1]} {bulan.slice(0, 4)}</p>
+        {bulan !== hari.slice(0, 7) && <Tombol kecil varian="hantu" onClick={() => { setBulan(hari.slice(0, 7)); setPilih(hari); }}>Kembali ke hari ini</Tombol>}
+      </div>
+      <KalenderKegiatan bulan={bulan} pilih={pilih} setPilih={pilihTanggal} tabs={tabs} judul={judul} ket={ket} />
+    </div>
+  );
+}
+
+function KalenderCottage() {
   const { akun, kamar, pesanan, memuat, galat, tanpaDb, muat, bukaPesanan, bukaForm } = useData();
   const toast = useToast();
   const hari = hariIniWit();
@@ -27,6 +61,9 @@ export default function Kalender() {
   const [sinkron, setSinkron] = useState(false);
   const rp = lihatRupiah(akun.peran);
   const catat = bolehCatat(akun.peran);
+  const [catatan, setCatatan] = useState<CatatanKalender[]>([]);
+  const muatCatatan = useCallback(() => { api<{ catatan: CatatanKalender[] }>("/api/kalender/catatan").then((r) => setCatatan(r.catatan)).catch(() => {}); }, []);
+  useEffect(muatCatatan, [muatCatatan]);
 
   const awal = bulan + "-01";
   const akhir = tambahHari(awal.slice(0, 8) + "28", 4).slice(0, 8) + "01";
@@ -154,7 +191,6 @@ export default function Kalender() {
   if (galat) return <Galat pesan={galat} ulang={muat} />;
 
   const judulBulan = `${BULAN_PANJANG[Number(bulan.slice(5)) - 1]} ${bulan.slice(0, 4)}`;
-  const kapanTiba = (t: string) => (t === hari ? "Hari ini" : t === tambahHari(hari, 1) ? "Besok" : tglPendek(t));
   const Stat = ({ label, nilai }: { label: string; nilai: string }) => (
     <div>
       <p className="text-[11px] text-panel-redup">{label}</p>
@@ -236,6 +272,7 @@ export default function Kalender() {
                   >
                     <span className={cx("grid h-6 min-w-6 place-items-center rounded-full text-[13px] font-bold", c.t === hari ? "bg-panel-utama text-white" : c.diBulan ? "text-panel-tinta" : "text-panel-redup")}>{Number(c.t.slice(8))}</span>
                     <Meter c={c} />
+                    {catatanPada(catatan, c.t).length > 0 && <i className="size-1.5 rounded-full bg-emas-tua" aria-label="Ada catatan" />}
                     <span className={cx("angka text-[10px]", c.bentrok ? "text-panel-merah" : "text-panel-redup")}>{c.diBulan && c.kapasitas ? `${c.isi}/${c.kapasitas}` : " "}</span>
                   </button>
                 ))}
@@ -251,6 +288,11 @@ export default function Kalender() {
                         {c.diBulan && c.kapasitas > 0 && <span className={cx("angka text-[10.5px]", c.isi >= c.kapasitas ? "font-bold text-panel-merah" : "text-panel-redup")}>{c.isi}/{c.kapasitas}</span>}
                       </button>
                       <div className="mt-1.5 flex flex-col gap-1">
+                        {catatanPada(catatan, c.t).slice(0, 2).map((x) => (
+                          <button key={x.id} type="button" onClick={() => setPilih(c.t)} title={x.teks} data-catatan-sel className={cx("truncate rounded-[7px] px-1.5 py-0.5 text-left text-[10.5px] font-semibold", x.penting ? "bg-panel-merah-lembut text-panel-merah" : "bg-panel-emas-lembut text-emas-tua")}>
+                            ✎ {x.teks}
+                          </button>
+                        ))}
                         {c.di.slice(0, PER_HARI).map((p) => {
                           const n = jumlahMalam(p.checkIn, p.checkOut);
                           const ke = jumlahMalam(p.checkIn, c.t) + 1;
@@ -282,6 +324,7 @@ export default function Kalender() {
                 </div>
               </div>
             </div>
+            <Pengingat hari={hari} pesanan={pesanan} catatan={catatan} antarJemput={antarJemput} tibaDekat={tibaDekat} onBuka={bukaPesanan} onTanggal={(t) => { setPilih(t); if (!t.startsWith(bulan)) setBulan(t.slice(0, 7)); }} onIsi={catat ? () => setIsiTamu(true) : undefined} />
             <TamuBulan judul={judulBulan} daftar={tamuBulan} tanpaNama={tanpaNamaBulan} bisaIsi={catat} onIsi={() => setIsiTamu(true)} onBuka={bukaPesanan} hari={hari} />
             {tutupDekat.length > 0 && (
               <div className="mt-4 rounded-2xl bg-panel-lembut px-4 py-3.5" aria-label="Kamar ditutup">
@@ -343,6 +386,7 @@ export default function Kalender() {
                 )}
               </div>
             ))}
+            <CatatanHari tanggal={pilih} daftar={catatanPada(catatan, pilih)} bolehUbah={catat} segarkan={muatCatatan} />
             <TutupMalam tanggal={pilih} bolehUbah={catat} />
             {aktivitas.kosong.length > 0 && (
               <div className="mt-4 border-t border-panel-garis pt-4">
@@ -358,53 +402,9 @@ export default function Kalender() {
             )}
           </Kartu>
 
-          <Kartu judul={<span className="flex items-center gap-2">Antar jemput <span className="rounded-full bg-panel-lembut px-2 text-xs">{antarJemput.filter((x) => !x.t.selesai).length}</span></span>} ket="Perahu ke dan dari resort, 7 hari ke depan">
-            {antarJemput.length === 0 ? (
-              <p className="text-sm text-panel-redup">Tidak ada antar jemput dalam 7 hari ke depan.</p>
-            ) : (
-              <ul className="grid max-h-[22rem] gap-2 overflow-y-auto pr-1">
-                {antarJemput.map(({ p, t }) => (
-                  <li key={`${p.id}-${t.id}`}>
-                    <button type="button" onClick={() => bukaPesanan(p.id)} className={cx("w-full rounded-2xl px-3.5 py-2.5 text-left hover:bg-panel-lembut", t.selesai ? "bg-panel-hijau-lembut/60 opacity-70" : "bg-panel-latar")}>
-                      <span className="flex items-center gap-2">
-                        <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold", t.arah === "jemput" ? "bg-panel-utama text-white" : "bg-panel-emas-lembut text-emas-tua")}>{t.arah === "jemput" ? "Jemput" : "Antar"}</span>
-                        <b className="min-w-0 flex-1 truncate text-sm">{p.guest?.name ?? p.code}</b>
-                        <span className="angka shrink-0 text-xs font-bold">{kapanTiba(t.tanggal)}{t.jam ? ` ${t.jam}` : ""}</span>
-                      </span>
-                      <span className="mt-0.5 block truncate text-xs text-panel-redup">{ringkasTransport(t).replace(/^(Jemput|Antar)( \d\d:\d\d)? · /, "")} · {p.roomName}{t.selesai ? " · selesai" : ""}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Kartu>
-
-          <Kartu judul={<span className="flex items-center gap-2">Tiba terdekat <span className="rounded-full bg-panel-lembut px-2 text-xs">{tibaDekat.length}</span></span>} ket="7 hari ke depan">
-            {tibaDekat.length === 0 ? (
-              <p className="text-sm text-panel-redup">Tidak ada tamu tiba dalam 7 hari ke depan.</p>
-            ) : (
-              <ul className="grid max-h-[26rem] gap-2 overflow-y-auto pr-1">
-                {tibaDekat.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" onClick={() => bukaPesanan(p.id)} className="w-full rounded-2xl bg-panel-latar px-3.5 py-2.5 text-left hover:bg-panel-lembut">
-                      <span className="flex items-center gap-2">
-                        <i className="size-2 shrink-0 rounded-full" style={{ background: WARNA_CHANNEL[p.channel] }} />
-                        <b className="min-w-0 flex-1 truncate text-sm">{p.guest?.name ?? p.code}</b>
-                        <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: `${WARNA_CHANNEL[p.channel]}1F`, color: WARNA_CHANNEL[p.channel] }}>{LABEL_CHANNEL[p.channel]}</span>
-                      </span>
-                      <span className="mt-0.5 block pl-4 text-xs text-panel-redup">
-                        <b className={p.checkIn <= tambahHari(hari, 1) ? "text-panel-hijau" : "font-normal"}>{kapanTiba(p.checkIn)}</b> · {p.roomName} · {tglPendek(p.checkIn)} – {tglPendek(p.checkOut)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Kartu>
         </aside>
       </div>
 
-      <KalenderKegiatan bulan={bulan} pilih={pilih} setPilih={setPilih} />
       {isiTamu && <LembarIsiTamu buka={isiTamu} tutup={() => setIsiTamu(false)} bulanAwal={bulan} />}
       {lembarTutup && <LembarBukaTutup buka={lembarTutup} tutup={() => setLembarTutup(false)} awal={pilih >= hari ? pilih : hari} />}
     </div>
@@ -497,6 +497,160 @@ function TamuBulan({ judul, daftar, tanpaNama: kosong, bisaIsi, onIsi, onBuka, h
       {daftar.length > AWAL && (
         <button type="button" onClick={() => setSemua(!semua)} className="mt-2 text-xs font-bold text-panel-utama underline">{semua ? "Tampilkan lebih sedikit" : `Lihat ${daftar.length - AWAL} tamu lainnya`}</button>
       )}
+    </section>
+  );
+}
+
+/** Catatan pada tanggal terpilih: dibaca semua, ditulis yang bisa mencatat pesanan. */
+function CatatanHari({ tanggal, daftar, bolehUbah, segarkan }: { tanggal: string; daftar: CatatanKalender[]; bolehUbah: boolean; segarkan: () => void }) {
+  const toast = useToast();
+  const [teks, setTeks] = useState("");
+  const [hari, setHari] = useState("1");
+  const [penting, setPenting] = useState(false);
+  const [sibuk, setSibuk] = useState(false);
+  async function tambah() {
+    setSibuk(true);
+    try {
+      const n = Math.min(60, Math.max(1, Math.round(Number(hari)) || 1));
+      await api("/api/kalender/catatan", { body: { tanggal, sampai: tambahHari(tanggal, n - 1), teks, penting } });
+      setTeks(""); setHari("1"); setPenting(false);
+      segarkan();
+      toast("Catatan disimpan");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal", "galat");
+    } finally {
+      setSibuk(false);
+    }
+  }
+  async function hapus(c: CatatanKalender) {
+    if (!window.confirm(`Hapus catatan "${c.teks}"?`)) return;
+    try {
+      await api(`/api/kalender/catatan?id=${c.id}`, { method: "DELETE" });
+      segarkan();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal", "galat");
+    }
+  }
+  return (
+    <div className="mb-4 rounded-2xl bg-panel-emas-lembut/40 p-3" data-catatan-hari>
+      <Label>Catatan · {daftar.length}</Label>
+      {daftar.length > 0 && (
+        <ul className="mt-1.5 grid gap-1.5">
+          {daftar.map((c) => (
+            <li key={c.id} className="rounded-xl bg-white px-3 py-2 text-sm">
+              <span className={cx("block", c.penting && "font-bold text-panel-merah")}>{c.teks}</span>
+              <span className="flex flex-wrap items-center gap-x-3 text-[11px] text-panel-redup">
+                {c.sampai !== c.tanggal && <span>{tglPendek(c.tanggal)} sampai {tglPendek(c.sampai)}</span>}
+                {c.oleh && <span>oleh {c.oleh}</span>}
+                {bolehUbah && <button type="button" onClick={() => hapus(c)} className="font-bold text-panel-merah underline">Hapus</button>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {bolehUbah && (
+        <div className="mt-2 grid gap-2">
+          <input className={cx(masukan, "py-2 text-sm")} maxLength={MAKS_TEKS_CATATAN} value={teks} onChange={(e) => setTeks(e.target.value)} placeholder="Misalnya servis genset, belanja ke Waisai" aria-label="Catatan baru" onKeyDown={(e) => { if (e.key === "Enter" && teks.trim() && !sibuk) void tambah(); }} />
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <label className="flex items-center gap-1.5">Selama <input className={cx(masukan, "w-14 px-2 py-1 text-xs")} type="number" min={1} max={60} value={hari} onChange={(e) => setHari(e.target.value)} aria-label="Jumlah hari" /> hari</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" className="size-3.5 accent-panel-utama" checked={penting} onChange={(e) => setPenting(e.target.checked)} />Penting</label>
+            <Tombol kecil className="ml-auto" disabled={sibuk || !teks.trim()} onClick={tambah}>{sibuk ? "Menyimpan…" : "Tambah catatan"}</Tombol>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Pengingat di bawah kalender cottage, seperti di kalender DAMPIER: yang
+ * perlu ditindak (bentrok, tahanan, belum bernama), tamu tiba dan pulang 7
+ * hari ke depan, antar jemput perahu, dan catatan 14 hari ke depan.
+ */
+function Pengingat({ hari, pesanan, catatan, antarJemput, tibaDekat, onBuka, onTanggal, onIsi }: {
+  hari: string; pesanan: Pesanan[]; catatan: CatatanKalender[]; antarJemput: { p: Pesanan; t: Transport }[]; tibaDekat: Pesanan[];
+  onBuka: (id: string) => void; onTanggal: (t: string) => void; onIsi?: () => void;
+}) {
+  const kapan = (t: string) => (t === hari ? "Hari ini" : t === tambahHari(hari, 1) ? "Besok" : tglPendek(t));
+  const tujuh = tambahHari(hari, 8);
+  const sah = pesanan.filter((p) => !["CANCELLED", "NO_SHOW", "BLOCKED"].includes(p.status));
+  const pulang = sah.filter((p) => p.checkOut >= hari && p.checkOut < tujuh).sort((a, b) => a.checkOut.localeCompare(b.checkOut));
+  const bentrok = sah.filter((p) => p.status === "CONFLICT" && p.checkOut > hari);
+  const tahanan = sah.filter((p) => p.status === "TENTATIVE" && p.checkOut > hari).sort((a, b) => (a.holdExpiresAt ?? a.checkIn).localeCompare(b.holdExpiresAt ?? b.checkIn));
+  const kosongNama = sah.filter((p) => tanpaNama(p) && p.checkIn >= hari && p.checkIn < tambahHari(hari, 31));
+  const catatanDekat = catatan.filter((c) => c.sampai >= hari && c.tanggal < tambahHari(hari, 15));
+  const tugas = bentrok.length + tahanan.length + kosongNama.length;
+
+  const Kotak = ({ judul, n, ket, children, nada }: { judul: string; n: number; ket: string; children: React.ReactNode; nada?: "kuning" }) => (
+    <div className={cx("rounded-2xl p-3.5", nada === "kuning" ? "bg-panel-kuning-lembut/50" : "bg-panel-latar")}>
+      <p className="flex items-baseline gap-2 text-sm font-bold">{judul} <span className="angka rounded-full bg-white px-2 text-xs">{n}</span><span className="text-xs font-normal text-panel-redup">{ket}</span></p>
+      <div className="mt-2">{n === 0 ? <p className="text-sm text-panel-redup">Tidak ada.</p> : children}</div>
+    </div>
+  );
+  const Baris = ({ p, kiri, kanan }: { p: Pesanan; kiri: string; kanan?: string }) => (
+    <li>
+      <button type="button" onClick={() => onBuka(p.id)} className="flex w-full items-baseline gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm hover:bg-panel-lembut">
+        <span className="angka w-16 shrink-0 text-xs font-bold text-panel-utama">{kiri}</span>
+        <span className="min-w-0 flex-1 truncate"><b>{tanpaNama(p) ? "Belum ada nama" : p.guest!.name}</b> <span className="text-panel-redup">· {p.roomName}{p.pax ? ` · ${p.pax} tamu` : ""}</span></span>
+        {kanan && <span className="shrink-0 text-xs text-panel-redup">{kanan}</span>}
+      </button>
+    </li>
+  );
+  const kotak = [
+    tugas > 0 && (
+      <Kotak key="tugas" judul="Perlu ditindak" n={tugas} ket="bentrok, tahanan, dan nama tamu" nada="kuning">
+        <ul className="grid gap-1.5">
+          {bentrok.map((p) => <Baris key={p.id} p={p} kiri="Bentrok" kanan={`${tglPendek(p.checkIn)} – ${tglPendek(p.checkOut)}`} />)}
+          {tahanan.map((p) => <Baris key={p.id} p={p} kiri="Tahanan" kanan={p.holdExpiresAt ? `habis ${tglPendek(p.holdExpiresAt.slice(0, 10))} ${p.holdExpiresAt.slice(11, 16)}` : tglPendek(p.checkIn)} />)}
+          {kosongNama.length > 0 && (
+            <li>
+              <button type="button" onClick={onIsi} disabled={!onIsi} className="w-full rounded-xl bg-white px-3 py-2 text-left text-sm font-bold text-panel-kuning hover:bg-panel-lembut">{kosongNama.length} pesanan OTA 30 hari ke depan belum bernama{onIsi ? ", isi dari screenshot" : ""}</button>
+            </li>
+          )}
+        </ul>
+      </Kotak>
+    ),
+    <Kotak key="tiba" judul="Tiba" n={tibaDekat.length} ket="7 hari ke depan">
+      <ul className="grid max-h-72 gap-1.5 overflow-y-auto">{tibaDekat.map((p) => <Baris key={p.id} p={p} kiri={kapan(p.checkIn)} kanan={p.transport.some((t) => t.arah === "jemput") ? "dijemput" : LABEL_CHANNEL[p.channel]} />)}</ul>
+    </Kotak>,
+    <Kotak key="pulang" judul="Pulang" n={pulang.length} ket="7 hari ke depan">
+      <ul className="grid max-h-72 gap-1.5 overflow-y-auto">{pulang.map((p) => <Baris key={p.id} p={p} kiri={kapan(p.checkOut)} kanan={p.transport.some((t) => t.arah === "antar") ? "diantar" : undefined} />)}</ul>
+    </Kotak>,
+    <Kotak key="antar" judul="Antar jemput" n={antarJemput.filter((x) => !x.t.selesai).length} ket="perahu ke dan dari resort">
+      <ul className="grid max-h-72 gap-1.5 overflow-y-auto">
+        {antarJemput.map(({ p, t }) => (
+          <li key={`${p.id}-${t.id}`}>
+            <button type="button" onClick={() => onBuka(p.id)} className={cx("w-full rounded-xl bg-white px-3 py-2 text-left text-sm hover:bg-panel-lembut", t.selesai && "opacity-60")}>
+              <span className="flex items-baseline gap-2">
+                <span className={cx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold", t.arah === "jemput" ? "bg-panel-utama text-white" : "bg-panel-emas-lembut text-emas-tua")}>{t.arah === "jemput" ? "Jemput" : "Antar"}</span>
+                <b className="min-w-0 flex-1 truncate">{p.guest?.name ?? p.code}</b>
+                <span className="angka shrink-0 text-xs font-bold">{kapan(t.tanggal)}{t.jam ? ` ${t.jam}` : ""}</span>
+              </span>
+              <span className="mt-0.5 block truncate text-xs text-panel-redup">{ringkasTransport(t).replace(/^(Jemput|Antar)( \d\d:\d\d)? · /, "")} · {p.roomName}{t.selesai ? " · selesai" : ""}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Kotak>,
+    <Kotak key="catatan" judul="Catatan" n={catatanDekat.length} ket="14 hari ke depan">
+      <ul className="grid max-h-72 gap-1.5 overflow-y-auto">
+        {catatanDekat.map((c) => (
+          <li key={c.id}>
+            <button type="button" onClick={() => onTanggal(c.tanggal < hari ? hari : c.tanggal)} className="flex w-full items-baseline gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm hover:bg-panel-lembut">
+              <span className="angka w-16 shrink-0 text-xs font-bold text-emas-tua">{c.tanggal <= hari ? "Hari ini" : kapan(c.tanggal)}</span>
+              <span className={cx("min-w-0 flex-1", c.penting && "font-bold text-panel-merah")}>{c.teks}{c.sampai !== c.tanggal ? <span className="font-normal text-panel-redup"> · sampai {tglPendek(c.sampai)}</span> : null}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Kotak>,
+  ].filter(Boolean);
+  return (
+    <section className="mt-4 rounded-2xl bg-white px-4 py-4 ring-1 ring-panel-garis" aria-label="Pengingat" data-pengingat>
+      <h2 className="text-[17px] font-bold">Pengingat</h2>
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        {kotak.map((k, i) => <div key={i} className={kotak.length % 2 === 1 && i === kotak.length - 1 ? "md:col-span-2" : ""}>{k}</div>)}
+      </div>
     </section>
   );
 }

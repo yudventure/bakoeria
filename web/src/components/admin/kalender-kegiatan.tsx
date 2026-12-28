@@ -13,16 +13,29 @@ const HARI = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 type Form = { id?: string; kind: JenisKegiatan; activity: TipeSelam; date: string; session: Sesi; qty: string; bookingId: string; guestName: string; notes: string };
 const LAIN = "__lain";
 
+/** Satu tab kalender: satu jenis kegiatan, dan untuk perahu selam bisa dibatasi diving atau snorkeling trip. */
+export interface TabKegiatan { id: string; label: string; kind: JenisKegiatan; activity?: TipeSelam }
+export const TAB_KEGIATAN: TabKegiatan[] = [
+  { id: "snorkeling", label: "Snorkeling trip", kind: "selam", activity: "snorkeling" },
+  { id: "kayak", label: "Kayak", kind: "kayak" },
+  { id: "snorkel", label: "Alat snorkeling", kind: "snorkel" },
+  { id: "sup", label: "Paddle board", kind: "sup" },
+];
+export const TAB_DIVING: TabKegiatan[] = [{ id: "diving", label: "Diving", kind: "selam", activity: "diving" }];
+const cocokTab = (t: TabKegiatan, r: Reservasi) => r.kind === t.kind && (!t.activity || (r.activity ?? "diving") === t.activity);
+
 /**
  * Sub kalender di bawah kalender kamar: reservasi diving dan snorkeling, kayak,
  * alat snorkeling, dan paddle board per hari dan per sesi, dengan kapasitas
  * tiap jenis supaya alat dan kursi perahu tidak dipesan dobel.
  */
-export default function KalenderKegiatan({ bulan, pilih, setPilih }: { bulan: string; pilih: string; setPilih: (t: string) => void }) {
+export default function KalenderKegiatan({ bulan, pilih, setPilih, tabs, judul, ket }: { bulan: string; pilih: string; setPilih: (t: string) => void; tabs: TabKegiatan[]; judul: string; ket: string }) {
   const { akun, pesanan } = useData();
   const toast = useToast();
   const hari = hariIniWit();
-  const [jenis, setJenis] = useState<JenisKegiatan>("selam");
+  const [tabId, setTabId] = useState(tabs[0].id);
+  const tab = tabs.find((t) => t.id === tabId) ?? tabs[0];
+  const jenis = tab.kind;
   const [data, setData] = useState<Reservasi[]>([]);
   const [kap, setKap] = useState<Record<JenisKegiatan, number> | null>(null);
   const [galat, setGalat] = useState("");
@@ -50,9 +63,9 @@ export default function KalenderKegiatan({ bulan, pilih, setPilih }: { bulan: st
   const sel = useMemo(
     () => Array.from({ length: 42 }, (_, i) => {
       const t = tambahHari(pertama, i);
-      return { t, diBulan: t.startsWith(bulan), di: data.filter((r) => r.kind === jenis && r.date === t), puncak: pemakaian(data, jenis, t).puncak };
+      return { t, diBulan: t.startsWith(bulan), di: data.filter((r) => cocokTab(tab, r) && r.date === t), puncak: pemakaian(data, jenis, t).puncak };
     }),
-    [pertama, bulan, data, jenis],
+    [pertama, bulan, data, jenis, tab],
   );
 
   /** Tamu yang menginap pada tanggal itu (termasuk hari tiba dan hari pulang). */
@@ -65,7 +78,7 @@ export default function KalenderKegiatan({ bulan, pilih, setPilih }: { bulan: st
 
   function baru(kind: JenisKegiatan = jenis, date = pilih) {
     const t = tamuHari(date);
-    setForm({ kind, activity: "diving", date, session: kind === "selam" ? "pagi" : "hari", qty: "1", bookingId: t[0]?.id ?? LAIN, guestName: "", notes: "" });
+    setForm({ kind, activity: tab.activity ?? "diving", date, session: kind === "selam" ? "pagi" : "hari", qty: "1", bookingId: t[0]?.id ?? LAIN, guestName: "", notes: "" });
   }
   function ubah(r: Reservasi) {
     setForm({ id: r.id, kind: r.kind, activity: r.activity ?? "diving", date: r.date, session: r.session, qty: String(r.qty), bookingId: r.bookingId ?? LAIN, guestName: r.guestName ?? "", notes: r.notes ?? "" });
@@ -78,7 +91,8 @@ export default function KalenderKegiatan({ bulan, pilih, setPilih }: { bulan: st
       const body = { kind: form.kind, activity: form.activity, date: form.date, session: form.session, qty: Number(form.qty), bookingId: form.bookingId === LAIN ? null : form.bookingId, guestName: form.bookingId === LAIN ? form.guestName : null, notes: form.notes };
       await api(form.id ? `/api/kegiatan/${form.id}` : "/api/kegiatan", { method: form.id ? "PATCH" : "POST", body });
       toast(form.id ? "Reservasi diubah" : "Reservasi tercatat");
-      setJenis(form.kind);
+      const tujuan = tabs.find((t) => t.kind === form.kind && (!t.activity || t.activity === form.activity));
+      if (tujuan) setTabId(tujuan.id);
       setPilih(form.date);
       setForm(null);
       muat();
@@ -119,8 +133,8 @@ export default function KalenderKegiatan({ bulan, pilih, setPilih }: { bulan: st
     <section aria-labelledby="judul-kegiatan" className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="judul-kegiatan" className="text-[19px] font-bold">Kegiatan & alat</h2>
-          <p className="text-sm text-panel-redup">Reservasi diving dan snorkeling, kayak, alat snorkeling, dan paddle board per sesi.</p>
+          <h2 id="judul-kegiatan" className="text-[19px] font-bold">{judul}</h2>
+          <p className="text-sm text-panel-redup">{ket}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {bolehUbahStruktur(akun.peran) && kap && <Tombol kecil varian="hantu" onClick={() => setAturKap(Object.fromEntries(JENIS.map((j) => [j, String(kap[j])])) as Record<JenisKegiatan, string>)}>Atur kapasitas</Tombol>}
@@ -129,11 +143,11 @@ export default function KalenderKegiatan({ bulan, pilih, setPilih }: { bulan: st
       </div>
 
       <div className="flex gap-2 overflow-x-auto overflow-y-hidden pb-1" role="tablist" aria-label="Jenis kegiatan">
-        {JENIS.map((j) => (
-          <button key={j} type="button" role="tab" aria-selected={jenis === j} onClick={() => setJenis(j)} className={cx("flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-bold ring-1 transition", jenis === j ? "bg-panel-utama text-white ring-panel-utama" : "bg-white text-panel-tinta ring-panel-garis hover:bg-panel-lembut")}>
-            <i className="size-2.5 rounded-full" style={{ background: WARNA_JENIS[j] }} />
-            {LABEL_JENIS[j]}
-            <span className={cx("angka rounded-full px-1.5 text-[11px]", jenis === j ? "bg-white/20" : "bg-panel-lembut text-panel-redup")}>{data.filter((r) => r.kind === j && r.date.startsWith(bulan)).length}</span>
+        {tabs.length > 1 && tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab.id === t.id} onClick={() => setTabId(t.id)} className={cx("flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-bold ring-1 transition", tab.id === t.id ? "bg-panel-utama text-white ring-panel-utama" : "bg-white text-panel-tinta ring-panel-garis hover:bg-panel-lembut")}>
+            <i className="size-2.5 rounded-full" style={{ background: WARNA_JENIS[t.kind] }} />
+            {t.label}
+            <span className={cx("angka rounded-full px-1.5 text-[11px]", tab.id === t.id ? "bg-white/20" : "bg-panel-lembut text-panel-redup")}>{data.filter((r) => cocokTab(t, r) && r.date.startsWith(bulan)).length}</span>
           </button>
         ))}
       </div>
@@ -155,7 +169,7 @@ export default function KalenderKegiatan({ bulan, pilih, setPilih }: { bulan: st
                   type="button"
                   onClick={() => setPilih(c.t)}
                   aria-pressed={pilih === c.t}
-                  aria-label={`${tglPanjang(c.t)}, ${LABEL_JENIS[jenis]} ${c.puncak} dari ${kapJenis} ${SATUAN[jenis]}`}
+                  aria-label={`${tglPanjang(c.t)}, ${tab.label} ${c.puncak} dari ${kapJenis} ${SATUAN[jenis]}`}
                   className={cx("flex min-h-[64px] flex-col items-stretch gap-1 border-b border-r border-panel-garis/70 px-1 py-1.5 text-left sm:min-h-[96px] sm:px-2", !c.diBulan && "bg-panel-latar/70 opacity-60", c.t === hari && "bg-panel-emas-lembut/50", pilih === c.t && "outline outline-2 -outline-offset-2 outline-emas-tua")}
                 >
                   <span className="flex items-center justify-between gap-1">
@@ -183,24 +197,25 @@ export default function KalenderKegiatan({ bulan, pilih, setPilih }: { bulan: st
 
         <Kartu judul={pilih === hari ? "Hari ini" : tglPendek(pilih)} ket={tglPanjang(pilih)} aksi={tulis ? <Tombol kecil varian="garis" onClick={() => baru(jenis, pilih)}>+ Reservasi</Tombol> : undefined}>
           <div className="grid grid-cols-2 gap-2">
-            {JENIS.map((j) => {
+            {tabs.map((t) => {
+              const j = t.kind;
               const k = kap?.[j] ?? 0;
               const p = pemakaian(data, j, pilih);
               return (
-                <button key={j} type="button" onClick={() => setJenis(j)} className={cx("rounded-2xl px-3 py-2 text-left ring-1", jenis === j ? "ring-panel-utama" : "ring-transparent", "bg-panel-latar")}>
-                  <span className="flex items-center gap-1.5 text-[11px] text-panel-redup"><i className="size-2 rounded-full" style={{ background: WARNA_JENIS[j] }} />{LABEL_JENIS[j]}</span>
+                <button key={t.id} type="button" onClick={() => setTabId(t.id)} className={cx("rounded-2xl px-3 py-2 text-left ring-1", tab.id === t.id ? "ring-panel-utama" : "ring-transparent", "bg-panel-latar", tabs.length % 2 === 1 && t === tabs[tabs.length - 1] && "col-span-2")}>
+                  <span className="flex items-center gap-1.5 text-[11px] text-panel-redup"><i className="size-2 rounded-full" style={{ background: WARNA_JENIS[j] }} />{t.label}{t.kind === "selam" ? " · perahu selam" : ""}</span>
                   <b className={cx("angka text-sm", k > 0 && p.puncak >= k && "text-panel-merah")}>{Math.max(0, k - p.puncak)} dari {k} sisa</b>
                 </button>
               );
             })}
           </div>
           <div className="mt-4">
-            <Label>{LABEL_JENIS[jenis]}</Label>
-            {diPilih.filter((r) => r.kind === jenis).length === 0 ? (
+            <Label>{tab.label}</Label>
+            {diPilih.filter((r) => cocokTab(tab, r)).length === 0 ? (
               <p className="mt-1 text-sm text-panel-redup">Belum ada reservasi.</p>
             ) : (
               <ul className="mt-1 grid gap-1.5">
-                {diPilih.filter((r) => r.kind === jenis).map((r) => (
+                {diPilih.filter((r) => cocokTab(tab, r)).map((r) => (
                   <li key={r.id} className="rounded-xl bg-panel-latar px-3 py-2 text-sm">
                     <span className="flex items-center justify-between gap-2">
                       <b className="min-w-0 truncate">{nama(r)}</b>
@@ -223,8 +238,10 @@ export default function KalenderKegiatan({ bulan, pilih, setPilih }: { bulan: st
         </Kartu>
       </div>
 
+      <PengingatKegiatan data={data.filter((r) => tabs.some((t) => cocokTab(t, r)))} tabs={tabs} hari={hari} nama={nama} onPilih={(t) => setPilih(t)} diving={tabs.some((t) => t.activity === "diving")} />
+
       <Modal
-        judul={form?.id ? "Ubah reservasi" : "Reservasi kegiatan & alat"}
+        judul={form?.id ? "Ubah reservasi" : `Reservasi ${tab.label.toLowerCase()}`}
         buka={!!form}
         tutup={() => setForm(null)}
         lebar="max-w-lg"
@@ -235,10 +252,10 @@ export default function KalenderKegiatan({ bulan, pilih, setPilih }: { bulan: st
             <div className="grid grid-cols-2 gap-3">
               <Bidang label="Jenis">
                 <select className={masukan} value={form.kind} onChange={(e) => { const kind = e.target.value as JenisKegiatan; setForm({ ...form, kind, session: kind === "selam" && form.session === "hari" ? "pagi" : form.session }); }}>
-                  {JENIS.map((j) => <option key={j} value={j}>{LABEL_JENIS[j]}</option>)}
+                  {JENIS.filter((j) => tabs.some((t) => t.kind === j) || j === form.kind).map((j) => <option key={j} value={j}>{LABEL_JENIS[j]}</option>)}
                 </select>
               </Bidang>
-              {form.kind === "selam" ? (
+              {form.kind === "selam" && !tabs.every((t) => t.kind !== "selam" || t.activity === form.activity) ? (
                 <Bidang label="Kegiatan">
                   <select className={masukan} value={form.activity} onChange={(e) => setForm({ ...form, activity: e.target.value as TipeSelam })}>
                     {(Object.keys(LABEL_TIPE) as TipeSelam[]).map((t) => <option key={t} value={t}>{LABEL_TIPE[t]}</option>)}
@@ -281,6 +298,63 @@ export default function KalenderKegiatan({ bulan, pilih, setPilih }: { bulan: st
           </div>
         )}
       </Modal>
+    </section>
+  );
+}
+
+/**
+ * Pengingat di bawah kalender kegiatan: reservasi 7 hari ke depan per
+ * tanggal dan sesi. Di kalender diving juga tamu menginap yang memesan
+ * diving tapi belum dijadwalkan.
+ */
+function PengingatKegiatan({ data, tabs, hari, nama, onPilih, diving }: { data: Reservasi[]; tabs: TabKegiatan[]; hari: string; nama: (r: Reservasi) => string; onPilih: (t: string) => void; diving: boolean }) {
+  const { pesanan, bukaPesanan } = useData();
+  const akhir = tambahHari(hari, 7);
+  const dekat = data.filter((r) => r.date >= hari && r.date < akhir).sort((a, b) => a.date.localeCompare(b.date) || SESI.indexOf(a.session) - SESI.indexOf(b.session));
+  const perTanggal = new Map<string, Reservasi[]>();
+  for (const r of dekat) perTanggal.set(r.date, [...(perTanggal.get(r.date) ?? []), r]);
+  const terjadwal = new Set(data.filter((r) => r.bookingId).map((r) => r.bookingId));
+  const belum = diving
+    ? pesanan.filter((p) => (p.dives ?? 0) > 0 && !["CANCELLED", "NO_SHOW", "BLOCKED"].includes(p.status) && p.checkOut > hari && p.checkIn < tambahHari(hari, 14) && !terjadwal.has(p.id)).sort((a, b) => a.checkIn.localeCompare(b.checkIn))
+    : [];
+  const label = (r: Reservasi) => tabs.find((t) => cocokTab(t, r))?.label ?? LABEL_JENIS[r.kind];
+  return (
+    <section className="rounded-2xl bg-white px-4 py-4 ring-1 ring-panel-garis" aria-label="Pengingat" data-pengingat-kegiatan>
+      <h3 className="text-[17px] font-bold">Pengingat</h3>
+      <p className="text-xs text-panel-redup">Reservasi 7 hari ke depan{diving ? ", dan tamu yang memesan diving tapi belum dijadwalkan" : ""}.</p>
+      {belum.length > 0 && (
+        <div className="mt-3 rounded-xl bg-panel-kuning-lembut px-3 py-2.5">
+          <p className="text-sm font-bold text-panel-kuning">{belum.length} tamu memesan diving, belum ada jadwal selam</p>
+          <ul className="mt-1 grid gap-1 sm:grid-cols-2">
+            {belum.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => bukaPesanan(p.id)} className="w-full truncate rounded-lg bg-white/70 px-2.5 py-1.5 text-left text-sm hover:bg-white">
+                  <b>{p.guest?.name ?? p.code}</b> <span className="text-panel-redup">· {p.dives} penyelam · {tglPendek(p.checkIn)} – {tglPendek(p.checkOut)} · {p.roomName}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {perTanggal.size === 0 ? (
+        <p className="mt-3 text-sm text-panel-redup">Belum ada reservasi dalam 7 hari ke depan.</p>
+      ) : (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {[...perTanggal.entries()].map(([t, daftar], i, semua) => (
+            <li key={t} className={cx("rounded-xl bg-panel-latar px-3 py-2.5", semua.length % 2 === 1 && i === semua.length - 1 && "sm:col-span-2")}>
+              <button type="button" onClick={() => onPilih(t)} className="text-sm font-bold hover:underline">{t === hari ? "Hari ini" : t === tambahHari(hari, 1) ? "Besok" : tglPanjang(t)}</button>
+              <ul className="mt-1 grid gap-0.5">
+                {daftar.map((r) => (
+                  <li key={r.id} className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="min-w-0 truncate"><b>{nama(r)}</b> <span className="text-panel-redup">· {label(r)} · {LABEL_SESI[r.session]}{r.roomName ? ` · ${r.roomName}` : ""}</span></span>
+                    <span className="angka shrink-0 text-xs font-bold">{r.qty} {SATUAN[r.kind]}</span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
