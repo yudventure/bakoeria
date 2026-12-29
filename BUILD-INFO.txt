@@ -1,0 +1,4 @@
+Dibuat : 2026-12-29T23:53:27.491Z
+Commit : 2b0ae4c12d7e8f33f975ca082c7c1bf2f23c53b2
+Jalankan dengan: node server.js
+PORT dan HOSTNAME dibaca dari lingkungan.
