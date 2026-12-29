@@ -26,7 +26,7 @@
     "geoip-country": "5.0.202610310241",
     "mysql2": "3.26.6",
     "next": "16.5.3",
-    "nodemailer": "^10.6.8",
+    "nodemailer": "^11.4.1",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
