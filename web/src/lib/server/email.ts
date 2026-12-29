@@ -15,14 +15,23 @@ import nodemailer, { type Transporter } from "nodemailer";
 export const pengirim = () => process.env.EMAIL_DARI?.trim() || process.env.SMTP_USER?.trim() || "";
 export const emailSiap = () => Boolean((process.env.SMTP_HOST?.trim() && process.env.SMTP_USER?.trim() && process.env.SMTP_PASS) || process.env.RESEND_API_KEY?.trim()) && Boolean(pengirim());
 
+/** Server SMTP di komputer ini sendiri (server uji). Hanya ini yang boleh tanpa enkripsi. */
+const hostLokal = (host: string) => /^(localhost|127(?:\.\d{1,3}){3}|::1|\[::1\])$/i.test(host);
+
 let transport: Transporter | null = null;
 function smtp() {
   if (!transport) {
+    const host = process.env.SMTP_HOST!.trim();
     const port = Number(process.env.SMTP_PORT) || 465;
+    const secure = port === 465;
     transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST!.trim(),
+      host,
       port,
-      secure: port === 465,
+      secure,
+      /* Port selain 465 (mis. 587) memakai STARTTLS. Tanpa requireTLS, server yang
+         tidak menawarkan STARTTLS (atau orang di tengah jalan yang menghapusnya)
+         membuat sandi SMTP terkirim tanpa enkripsi. Server uji lokal dikecualikan. */
+      requireTLS: !secure && !hostLokal(host),
       auth: { user: process.env.SMTP_USER!.trim(), pass: process.env.SMTP_PASS! },
       connectionTimeout: 15000,
       greetingTimeout: 15000,
@@ -91,7 +100,8 @@ export async function ujiEmail(ke: string): Promise<{ ok: true; jalur: string } 
       const alasan =
         kode === "EAUTH" ? "Server email menolak SMTP_USER atau SMTP_PASS. Periksa sandi kotak surat di hPanel, Email."
         : kode === "ECONNECTION" || kode === "ETIMEDOUT" || kode === "ESOCKET" ? `Tidak bisa terhubung ke ${process.env.SMTP_HOST.trim()} port ${Number(process.env.SMTP_PORT) || 465}. Periksa SMTP_HOST dan SMTP_PORT (Hostinger: smtp.hostinger.com, 465).`
-        : kode === "EENVELOPE" ? "Alamat pengirim atau tujuan ditolak. Pengirim harus kotak surat yang sama dengan SMTP_USER."
+        : kode === "ETLS" ? `Server email di port ${Number(process.env.SMTP_PORT) || 465} tidak membuka koneksi terenkripsi (STARTTLS), jadi sandi tidak dikirim. Pakai port 465 (Hostinger: smtp.hostinger.com, 465).`
+        : kode === "EENVELOPE" ? "Alamat pengirim atau tujuan ditolak atau tidak sah. Pengirim harus kotak surat yang sama dengan SMTP_USER."
         : "Server email menolak pengiriman.";
       return { ok: false, galat: `${alasan} (${[kode, x.responseCode, (x.response ?? x.message ?? "").slice(0, 160)].filter(Boolean).join(" ")})` };
     }
