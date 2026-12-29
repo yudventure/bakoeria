@@ -2,8 +2,11 @@
  * Pemilik, November 2026: tanda baca yang terasa seperti tulisan AI (titik dua di tengah
  * kalimat, titik koma, tanda pisah panjang) dihapus dari teks situs. Pasangan teks lama dan
  * baru ini juga dipakai sekali untuk isi yang tersimpan (hanya bagian yang masih sama).
+ *
+ * Pemilik, Desember 2026: resort punya mesin kartu (EDC) sejak buka, jadi kalimat FAQ
+ * "pembayaran nontunai belum tentu bisa" diganti. Pasangan terakhir di daftar ini.
  */
-export const VERSI_TANDA_BACA = "tanda-baca-2026-11-26";
+export const VERSI_TANDA_BACA = "tanda-baca-2026-12-29";
 export const GANTI_TANDA_BACA: [string, string][] = [
  [
   "Real coastlines; route lines are approximate. A: private speedboat from Sorong. B: ferry to Waisai, then the resort boat.",
@@ -88,6 +91,14 @@ export const GANTI_TANDA_BACA: [string, string][] = [
  [
   "That memory lives on: her name is now the name of the resort,",
   "That memory lives on in the resort, which now carries her name,"
+ ],
+ [
+  "Bawa juga uang tunai secukupnya dari Sorong atau Waisai, karena di kampung tidak ada ATM dan pembayaran nontunai belum tentu bisa.",
+  "Pembayaran di resort bisa dengan kartu atau tunai. Bawa sedikit uang tunai dari Sorong atau Waisai untuk tip dan belanja kecil, karena di kampung tidak ada ATM."
+ ],
+ [
+  "Also bring enough cash from Sorong or Waisai, because there are no ATMs in the villages and card payment may not work.",
+  "At the resort you can pay by card or in cash. Bring a little cash from Sorong or Waisai for tips and small purchases, because there are no ATMs in the villages."
  ]
 ];
 export const rapikanTandaBaca = (s: string) => GANTI_TANDA_BACA.reduce((x, [a, b]) => x.split(a).join(b), s);

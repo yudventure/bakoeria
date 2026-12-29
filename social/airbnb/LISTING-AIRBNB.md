@@ -96,7 +96,7 @@ Paid separately. Diving, dive courses, island trips and boat transfers. Fun dive
 
 Tourism levy. Raja Ampat charges every visitor a levy, Rp 1,000,000 for foreign visitors and Rp 300,000 for Indonesian citizens, children under 12 free. Pay online at sipari-rajaampat.id before you arrive. It goes to the local government, not to the resort.
 
-Bring cash from Sorong or Waisai. There are no ATMs in the village and card payment may not work.
+At the resort you can pay by card or in cash. Bring a little cash from Sorong or Waisai for tips and small purchases, as there are no ATMs in the village.
 
 Sea trips and transfers are postponed when the swell is too high. Safety comes first.
 ```
